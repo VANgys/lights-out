@@ -16,6 +16,7 @@ const currentLevelEl = document.getElementById('current-level');
 const maxLevelEl = document.getElementById('max-level');
 const scoreEl = document.getElementById('score-value');
 const highscoreEl = document.getElementById('highscore-value');
+const modeInterface = document.getElementById('mode-interface');
 
 // 2. Создаем экземпляры классов
 const initialPreset = BOARD_PRESETS[5];
@@ -35,14 +36,7 @@ const hud = new HUD(
     scoreEl,
     highscoreEl
 );
-// Инициализация выдвижной панели игровых режимов.
-hud.initModeDrawer({
-    root: document.getElementById('mode-interface'),
-    drawer: document.getElementById('mode-drawer'),
-    toggle: document.getElementById('mode-drawer-toggle'),
-    close: document.getElementById('mode-drawer-close'),
-    backdrop: document.getElementById('mode-backdrop')
-});
+
 const input = new BoardInput(
     canvas,
     game,
@@ -50,19 +44,84 @@ const input = new BoardInput(
     initialPreset.size
 );
 
+// Состояние Canvas:
+// game — обычная игра;
+// editing — создание пользовательской фигуры;
+// applied — фигура применена, редактор завершён.
+let sandboxCanvasState = 'game';
+
+// ==================================================
+// ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА ИГРОВЫХ РЕЖИМОВ
+// ==================================================
+
+hud.initModeDrawer({
+    root: document.getElementById('mode-interface'),
+    drawer: document.getElementById('mode-drawer'),
+    toggle: document.getElementById('mode-drawer-toggle'),
+    close: document.getElementById('mode-drawer-close'),
+    backdrop: document.getElementById('mode-backdrop'),
+    applyButton: document.getElementById('apply-sandbox-figure'),
+
+    // Обработка переключения режимов.
+    onModeChange: (mode) => {
+
+        if (mode === 'sandbox') {
+
+            // Включаем редактор пользовательской фигуры.
+            sandboxCanvasState = 'editing';
+
+            // Визуально выбираем размер 3×3.
+            // Это не меняет размер основной игры.
+            hud.setActiveBoardSize(3);
+
+            // Переводим Canvas и обработчик нажатий в режим редактора.
+            input.startFigureEditing();
+
+        } else {
+
+            // Возвращаем обычное игровое поле.
+            sandboxCanvasState = 'game';
+
+            // Восстанавливаем исходный размер игры.
+            input.stopFigureEditing();
+
+            // Возвращаем подсветку настоящего размера игры.
+            hud.setActiveBoardSize(game.boardSize);
+        }
+    },
+
+    // Обработка нажатия «Применить фигуру».
+    onSandboxApply: () => {
+
+        sandboxCanvasState = 'applied';
+
+        // Завершаем редактирование Canvas.
+        // Выбранная комбинация должна остаться видимой.
+        input.finishFigureEditing();
+    }
+});
 
 // 3. Подписки на изменения состояния игры (Observer)
 game.subscribe((g) => {
 
-    // Обновляем геометрию только при смене размера
-    if (renderer.SIZE !== g.boardSize)
-        renderer.setBoardSize(g.boardSize);
+    // Обновляем игровое поле только в обычном режиме.
+    // В режиме редактирования и после применения фигуры
+    // Canvas управляется отдельно, поэтому возвращать его
+    // к размеру основной игры нельзя.
+    if (sandboxCanvasState === 'game') {
 
-    if (input.SIZE !== g.boardSize)
-        input.setBoardSize(g.boardSize);
+        // Обновляем геометрию только при смене размера.
+        if (renderer.SIZE !== g.boardSize) {
+            renderer.setBoardSize(g.boardSize);
+        }
 
-    // Обновляем игровое поле
-    renderer.draw(g.grid, g.isGameOver);
+        if (input.SIZE !== g.boardSize) {
+            input.setBoardSize(g.boardSize);
+        }
+
+        // Отрисовываем обычное игровое поле.
+        renderer.draw(g.grid, g.isGameOver);
+    }
 
     // Обновляем счётчик
     hud.updateCounter(g.moves);
@@ -84,8 +143,11 @@ game.subscribe((g) => {
         g.lastEarnedPoints = 0; 
     }
 
-    // Подсвечиваем выбранный размер
-    hud.setActiveBoardSize(g.boardSize);
+    // Обновляем подсветку размера только в обычном режиме.
+    // В песочнице размер 3×3 устанавливается отдельно.
+    if (sandboxCanvasState === 'game') {
+        hud.setActiveBoardSize(g.boardSize);
+    }
 
     // Сообщение о победе
     if (g.isGameOver)

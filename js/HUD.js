@@ -181,94 +181,219 @@ export class HUD {
         }
     }
 
-    /**
-     * Управление выдвижной панелью игровых режимов.
-     * Отвечает за открытие, закрытие и доступность панели.
-     */
-    initModeDrawer({ root, drawer, toggle, close, backdrop }) {
-        if (!drawer || !toggle) return;
+/**
+ * Управление шторкой и визуальными состояниями игровых режимов.
+ * Редактирование пользовательской фигуры выполняется
+ * непосредственно на основном Canvas, поэтому HUD
+ * не содержит отдельной HTML-сетки и не обрабатывает
+ * координаты нажатий по игровому полю.
+ * Игровая логика на данном этапе не изменяется.
+ */
+initModeDrawer({
+    root,
+    drawer,
+    toggle,
+    close,
+    backdrop,
+    applyButton,
+    onModeChange,
+    onSandboxApply
+} = {}) {
 
-        // Изменение состояния шторки.
-        const setOpen = (isOpen) => {
-            drawer.classList.toggle('is-open', isOpen);
-            root?.classList.toggle('drawer-open', isOpen);
-
-            // Обновляем атрибуты доступности.
-            toggle.setAttribute('aria-expanded', String(isOpen));
-            toggle.setAttribute(
-                'aria-label',
-                isOpen ? 'Закрыть меню режимов' : 'Открыть меню режимов'
-            );
-
-            drawer.setAttribute('aria-hidden', String(!isOpen));
-            drawer.inert = !isOpen;
-
-            // Затемнение фона на мобильных устройствах.
-            if (backdrop) {
-                backdrop.hidden = !isOpen;
-            }
-        };
-
-        // Получаем игровую карточку для изменения её оформления.
-        const gameCard = root.querySelector('.game');
-
-        // Получаем все три кнопки выбора режима.
-        const modeButtons = drawer.querySelectorAll('[data-game-mode]');
-
-        // Обрабатываем нажатие на каждую карточку режима.
-        modeButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                const selectedMode = button.dataset.gameMode;
-
-                // Снимаем выделение со всех карточек
-                // и выделяем выбранную.
-                modeButtons.forEach(item => {
-                    const isActive = item === button;
-
-                    item.classList.toggle('is-active', isActive);
-                    item.setAttribute('aria-pressed', String(isActive));
-                });
-
-                // Для песочницы скрываем метрики
-                // и показываем информационную плашку.
-                gameCard.classList.toggle(
-                    'is-sandbox',
-                    selectedMode === 'sandbox'
-                );
-
-                // Закрываем шторку после выбора режима.
-                setOpen(false);
-            });
-        });
-
-        // Открытие и закрытие по кнопке-вкладке.
-        toggle.addEventListener('click', () => {
-            const isOpen = drawer.classList.contains('is-open');
-            setOpen(!isOpen);
-        });
-
-        // Закрытие по крестику.
-        close?.addEventListener('click', () => {
-            setOpen(false);
-        });
-
-        // Закрытие при нажатии на затемнённую область.
-        backdrop?.addEventListener('click', () => {
-            setOpen(false);
-        });
-
-        // Закрытие клавишей Escape.
-        document.addEventListener('keydown', (event) => {
-            if (
-                event.key === 'Escape' &&
-                drawer.classList.contains('is-open')
-            ) {
-                setOpen(false);
-            }
-        });
-
-        // Начальное состояние — шторка закрыта.
-        setOpen(false);
+    // Проверяем наличие обязательных элементов.
+    if (!root || !drawer || !toggle) {
+        console.error('Не найдены элементы панели режимов.');
+        return;
     }
 
+    // Получаем карточки выбора режимов.
+    const modeButtons = drawer.querySelectorAll('[data-game-mode]');
+
+    if (!modeButtons.length) {
+        console.error('Не найдены кнопки выбора игровых режимов.');
+        return;
+    }
+
+    // --------------------------------------------------
+    // Открытие и закрытие шторки
+    // --------------------------------------------------
+
+    const setOpen = (isOpen) => {
+
+        drawer.classList.toggle('is-open', isOpen);
+        root.classList.toggle('drawer-open', isOpen);
+
+        // Обновляем атрибуты доступности.
+        drawer.setAttribute('aria-hidden', String(!isOpen));
+        drawer.inert = !isOpen;
+
+        toggle.setAttribute('aria-expanded', String(isOpen));
+
+        toggle.setAttribute(
+            'aria-label',
+            isOpen ? 'Закрыть меню режимов' : 'Открыть меню режимов'
+        );
+
+        // Затемнение фона на мобильных устройствах.
+        if (backdrop) {
+            backdrop.hidden = !isOpen;
+        }
+    };
+
+    // --------------------------------------------------
+    // Визуальное выделение выбранного режима
+    // --------------------------------------------------
+
+    const setActiveMode = (mode) => {
+
+        modeButtons.forEach(button => {
+
+            const isActive = button.dataset.gameMode === mode;
+
+            button.classList.toggle('is-active', isActive);
+
+            button.setAttribute(
+                'aria-pressed',
+                String(isActive)
+            );
+        });
+    };
+
+    // --------------------------------------------------
+    // Переключение визуального состояния режима
+    // --------------------------------------------------
+
+    const setModeState = (mode) => {
+
+        this.selectedGameMode = mode;
+
+        // Снимаем предыдущие состояния песочницы.
+        root.classList.remove(
+            'is-sandbox-editing',
+            'is-sandbox-applied'
+        );
+
+        // Для песочницы включаем режим редактирования.
+        if (mode === 'sandbox') {
+            root.classList.add('is-sandbox-editing');
+        }
+
+        // Обновляем оформление выбранной карточки.
+        setActiveMode(mode);
+
+        // Сообщаем вызывающему коду об изменении режима.
+        // В дальнейшем main.js сможет передать информацию
+        // в BoardInput и BoardRenderer.
+        if (typeof onModeChange === 'function') {
+            onModeChange(mode);
+        }
+    };
+
+    // --------------------------------------------------
+    // Открытие и закрытие по вкладке
+    // --------------------------------------------------
+
+    toggle.addEventListener('click', () => {
+
+        const isOpen = drawer.classList.contains('is-open');
+
+        setOpen(!isOpen);
+    });
+
+    // Закрытие по крестику.
+    close?.addEventListener('click', () => {
+        setOpen(false);
+    });
+
+    // Закрытие при нажатии на затемнённую область.
+    backdrop?.addEventListener('click', () => {
+        setOpen(false);
+    });
+
+    // Закрытие клавишей Escape.
+    document.addEventListener('keydown', (event) => {
+
+        if (
+            event.key === 'Escape' &&
+            drawer.classList.contains('is-open')
+        ) {
+            setOpen(false);
+        }
+    });
+
+    // --------------------------------------------------
+    // Выбор одного из трёх режимов
+    // --------------------------------------------------
+
+    modeButtons.forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            const selectedMode = button.dataset.gameMode;
+
+            // Проверяем допустимость режима.
+            if (!['classic', 'diagonal', 'sandbox'].includes(selectedMode)) {
+                return;
+            }
+
+            // Меняем визуальное состояние интерфейса.
+            setModeState(selectedMode);
+
+            if (selectedMode === 'sandbox') {
+
+                // Оставляем шторку открытой:
+                // пользователь должен нарисовать фигуру
+                // непосредственно на основном Canvas.
+                setOpen(true);
+
+                return;
+            }
+
+            // Для классических режимов закрываем шторку.
+            setOpen(false);
+        });
+    });
+
+    // --------------------------------------------------
+    // Применение пользовательской фигуры
+    // --------------------------------------------------
+
+    applyButton?.addEventListener('click', () => {
+
+        // Применить фигуру можно только в режиме редактирования.
+        if (!root.classList.contains('is-sandbox-editing')) {
+            return;
+        }
+
+        // Переключаем интерфейс в состояние активной песочницы.
+        root.classList.remove('is-sandbox-editing');
+
+        root.classList.add('is-sandbox-applied');
+
+        // Закрываем панель.
+        setOpen(false);
+
+        // Сообщаем вызывающему коду, что пользователь
+        // закончил настройку и нажал «Применить фигуру».
+        if (typeof onSandboxApply === 'function') {
+            onSandboxApply();
+        }
+    });
+
+    // --------------------------------------------------
+    // Начальное состояние интерфейса
+    // --------------------------------------------------
+
+    this.selectedGameMode = 'classic';
+
+    setActiveMode('classic');
+
+    root.classList.remove(
+        'is-sandbox-editing',
+        'is-sandbox-applied'
+    );
+
+    setOpen(false);
+}
+ 
 }

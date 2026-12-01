@@ -8,6 +8,10 @@ export class BoardInput {
         // Зависимости
         this.game = game;
         this.renderer = renderer;
+        // Состояние редактора пользовательской фигуры.
+        this.isFigureEditing = false;
+        this.isFigurePreview = false;
+        this.figureGrid = null;
         
         // константы
         this.PADDING = CONFIG.GLOW_MARGIN_PX;
@@ -17,24 +21,106 @@ export class BoardInput {
         this.#setupEvents();
     }
 
+    // Включение редактора пользовательской фигуры.
+    startFigureEditing() {
+        this.isFigureEditing = true;
+        this.isFigurePreview = false;
+
+        // Создаём пустое поле 3×3.
+        this.figureGrid = Array.from(
+            { length: 3 },
+            () => Array(3).fill(0)
+        );
+
+        // Меняем геометрию ввода и отрисовки,
+        // не меняя размер настоящей игры.
+        this.setBoardSize(3);
+        this.renderer.setBoardSize(3);
+
+        this.renderer.draw(this.figureGrid, false);
+    }
+
+    // Применение фигуры: сохраняем изображение на Canvas,
+    // но прекращаем редактирование.
+    finishFigureEditing() {
+        this.isFigureEditing = false;
+        this.isFigurePreview = true;
+
+        this.setBoardSize(3);
+        this.renderer.setBoardSize(3);
+
+        this.renderer.draw(this.figureGrid, false);
+    }
+
+    // Выход из песочницы и возвращение к обычной игре.
+    stopFigureEditing() {
+        this.isFigureEditing = false;
+        this.isFigurePreview = false;
+        this.figureGrid = null;
+
+        const size = this.game.boardSize;
+
+        this.setBoardSize(size);
+        this.renderer.setBoardSize(size);
+
+        this.renderer.draw(
+            this.game.grid,
+            this.game.isGameOver
+        );
+    }
+
+    // Получение матрицы, которую сейчас нужно рисовать.
+    getVisibleGrid() {
+        if (this.isFigureEditing || this.isFigurePreview) {
+            return this.figureGrid;
+        }
+
+        return this.game.grid;
+    }
+
+    // Определение состояния завершения игры для текущего режима.
+    getVisibleGameOver() {
+        if (this.isFigureEditing || this.isFigurePreview) {
+            return false;
+        }
+
+        return this.game.isGameOver;
+    }
+
     // Обработка клика
-    onCanvasClick(event) 
-    {
-        // Если игра завершена (победа на 15 уровне), клики игнорируются
-        if (this.game.isGameOver)
+   onCanvasClick(event) {
+
+        // Режим создания пользовательской фигуры.
+        if (this.isFigureEditing) {
+
+            const cell = this.getCell(event.clientX, event.clientY);
+
+            if (!cell) return;
+
+            const currentValue = this.figureGrid[cell.r][cell.c];
+
+            // Переключаем только ту клетку, на которую нажал пользователь.
+            this.figureGrid[cell.r][cell.c] =
+                currentValue === 1 ? 0 : 1;
+
+            this.renderer.setPressed(-1, -1);
+
+            this.renderer.draw(this.figureGrid, false);
+
             return;
+        }
 
-        // Определяем, по какой клетке кликнули
+        // После применения фигуры редактор блокируется.
+        if (this.isFigurePreview) return;
+
+        // Обычная игровая логика остаётся прежней.
+        if (this.game.isGameOver) return;
+
         const cell = this.getCell(event.clientX, event.clientY);
-        
-        // Если клик был по клетке (а не в пустоту между ними)
-        if (cell) 
-        {
-        // сброс «утопания» ДО хода — чтобы notify() перерисовал уже без нажатия
-        this.renderer.setPressed(-1, -1);
 
-        // notify() внутри handleClick сам вызовет renderer.draw() и hud.updateCounter()
-        this.game.handleClick(cell.r, cell.c);
+        if (cell) {
+            this.renderer.setPressed(-1, -1);
+            this.game.handleClick(cell.r, cell.c);
         }
     }
 
@@ -54,7 +140,7 @@ export class BoardInput {
             this.renderer.setHover(-1, -1); 
         
         // Перерисовываем поле, чтобы эффект отобразился
-        this.renderer.draw(this.game.grid, this.game.isGameOver);
+        this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
     }
 
     // Перевод координат курсора (пиксели) в индексы матрицы (строка, столбец)
@@ -98,7 +184,7 @@ export class BoardInput {
         {
             // Включаем эффект нажатия на конкретной клетке
             this.renderer.setPressed(cell.r, cell.c);
-            this.renderer.draw(this.game.grid, this.game.isGameOver);
+            this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
         }
     }
 
@@ -120,7 +206,7 @@ export class BoardInput {
         this.renderer.setPressed(-1, -1);
         
         // Перерисовываем
-        this.renderer.draw(this.game.grid, this.game.isGameOver);
+        this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
     }
 
     // Приватный метод для настройки всех слушателей событий

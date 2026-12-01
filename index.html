@@ -153,6 +153,11 @@
           <span class="mode-choice__check" aria-hidden="true"></span>
         </button>
 
+        <!-- Кнопка отображается только во время настройки фигуры в песочнице.
+             Нажатие на неё будет обработано существующим HUD.js при интеграции. -->
+        <button class="mode-sandbox-apply" id="apply-sandbox-figure" type="button">
+          Применить фигуру
+        </button>
 
         <!-- Информационная плашка в нижней части панели.
              Объясняет отличие песочницы от классических режимов. -->
@@ -220,67 +225,68 @@
         </div>
 
 
-        <!-- ======================================================
-             БЛОК ИГРОВЫХ МЕТРИК
-             Используется в классическом и диагональном режимах.
-             В песочнице скрывается с помощью класса is-sandbox
-             на основной игровой карточке.
-             ====================================================== -->
-        <div class="metrics" id="game-metrics">
+    <!-- ======================================================
+     ОБЛАСТЬ МЕТРИК И ИНДИКАТОРА ПЕСОЧНИЦЫ
 
-          <!-- Текущий уровень и общее количество уровней
-               для выбранного размера игрового поля. -->
-          <div class="metric">
-            <div class="label">Уровень</div>
-            <div class="value"><span id="current-level">1</span>/<span id="max-level">15</span></div>
-          </div>
+     Контейнер всегда сохраняет высоту блока метрик.
+     В песочнице информационная плашка отображается
+     поверх метрик, не изменяя размеры игровой карточки.
+     ====================================================== -->
+        <div class="game-info-slot">
 
-          <!-- Вертикальный разделитель между показателями. -->
-          <div class="divider"></div>
+            <!-- Метрики классических режимов.
+                При выборе песочницы становятся невидимыми,
+                но продолжают занимать место в разметке. -->
+            <div class="metrics" id="game-metrics">
 
-          <!-- Количество ходов, выполненных на текущем уровне. -->
-          <div class="metric">
-            <div class="label">Ходы</div>
-            <div class="value" id="moves-value">0</div>
-          </div>
+                <div class="metric">
+                    <div class="label">Уровень</div>
+                    <div class="value">
+                        <span id="current-level">1</span>/<span id="max-level">15</span>
+                    </div>
+                </div>
 
-          <!-- Вертикальный разделитель между показателями. -->
-          <div class="divider"></div>
+                <div class="divider"></div>
 
-          <!-- Количество набранных очков в текущей игровой сессии. -->
-          <div class="metric">
-            <div class="label">Очки</div>
-            <div class="value yellow" id="score-value">0</div>
-          </div>
+                <div class="metric">
+                    <div class="label">Ходы</div>
+                    <div class="value" id="moves-value">0</div>
+                </div>
 
-          <!-- Вертикальный разделитель между показателями. -->
-          <div class="divider"></div>
+                <div class="divider"></div>
 
-          <!-- Рекорд для выбранного размера игрового поля. -->
-          <div class="metric">
-            <div class="label">Рекорд</div>
-            <div class="value" id="highscore-value">0</div>
-          </div>
-        </div>
+                <div class="metric">
+                    <div class="label">Очки</div>
+                    <div class="value yellow" id="score-value">0</div>
+                </div>
 
+                <div class="divider"></div>
 
-        <!-- ======================================================
-             ИНДИКАТОР РЕЖИМА "ПЕСОЧНИЦА"
-             По умолчанию скрыт.
-             При выборе песочницы отображается вместо блока метрик,
-             визуально обозначая переход к свободной игре.
-             ====================================================== -->
-        <div class="sandbox-indicator" id="sandbox-indicator" aria-live="polite">
+                <div class="metric">
+                    <div class="label">Рекорд</div>
+                    <div class="value" id="highscore-value">0</div>
+                </div>
 
-          <!-- Декоративный символ, обозначающий свободный режим. -->
-          <span class="sandbox-indicator__mark" aria-hidden="true">✦</span>
+            </div>
 
-          <!-- Название режима и пояснение об отсутствии метрик
-               и системы усложнения уровней. -->
-          <span>
-            <strong>Песочница</strong>
-            <small>Свободная игра без уровней и системы очков</small>
-          </span>
+            <!-- Информационная плашка песочницы.
+                Занимает точно ту же область, что и метрики. -->
+            <div class="sandbox-indicator" id="sandbox-indicator" aria-live="polite">
+
+                <span class="sandbox-indicator__mark" aria-hidden="true">✦</span>
+
+                <span class="sandbox-phase sandbox-phase--editing">
+                    <strong>Нарисуйте свою фигуру</strong>
+                    <small>Нажимайте на клетки поля 3×3, чтобы включать их в комбинацию.</small>
+                </span>
+
+                <span class="sandbox-phase sandbox-phase--playing">
+                    <strong>Песочница</strong>
+                    <small>Свободная игра с выбранной пользовательской фигурой.</small>
+                </span>
+
+            </div>
+
         </div>
 
 
