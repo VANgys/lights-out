@@ -87,6 +87,34 @@ export class BoardInput {
         return this.game.isGameOver;
     }
 
+    // Возвращает фигуру как список смещений [dr, dc] относительно
+    // центральной клетки редактора (1, 1). Формат совпадает с массивом
+    // dirs в Game.toggle и готов к передаче в игровую логику без адаптеров.
+    getFigureOffsets() 
+    {
+        if (!this.figureGrid) return [];
+
+        const center = 1; // центр сетки 3×3
+        const offsets = [];
+
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (this.figureGrid[r][c] === 1)
+                    offsets.push([r - center, c - center]);
+            }
+        }
+
+        return offsets;
+    }
+
+    // Признак пустой фигуры. Используется для блокировки
+    // кнопки «Применить фигуру», чтобы не применять вырожденный режим.
+    isFigureEmpty() 
+    {
+        if (!this.figureGrid) return true;
+        return this.figureGrid.every(row => row.every(v => v === 0));
+    }
+
     // Обработка клика
    onCanvasClick(event) {
 

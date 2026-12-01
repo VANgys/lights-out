@@ -16,6 +16,19 @@ export class Game {
     // Флаг того, что рекорд побит в текущей сессии
     this.isHighScoreBeaten = false;
 
+    // Режим песочницы: активна ли свободная игра
+    // с пользовательской фигурой.
+    this.isSandbox = false;
+
+    // Снимок классической партии для восстановления
+    // при выходе из песочницы.
+    this._classicSnapshot = null;
+
+    // Пользовательская фигура для песочницы: список смещений
+    // [dr, dc] относительно клетки клика. Пока фигура не задана,
+    // используется классический крест (см. toggle()).
+    this.customFigure = null;
+
     // Инициализация очков и накопителя ходов для текущего уровня
     this.totalScore = 0;
     this.levelMovesAccumulator = 0;
@@ -54,6 +67,20 @@ export class Game {
         
         // Увеличение счётчика ходов (видимого и внутреннего накопителя)
         this.moves++;
+
+        // Песочница: без уровней, очков и рекордов.
+        // При победе генерируется новое случайное поле
+        // с той же пользовательской фигурой.
+        if (this.isSandbox) 
+        {
+            if (this.checkWin())
+                this.generateSandboxBoard();
+
+            this.notify();
+            return;
+        }
+
+        // Классическая логика.
         this.levelMovesAccumulator++;
 
         // Проверка победы
@@ -85,7 +112,9 @@ export class Game {
     // Метод инверсии клетки и её соседей
     toggle(r, c) 
     {
-        const dirs = [
+        // Если задана пользовательская фигура — используем её смещения,
+        // иначе классический крест. Формат одинаковый: [ [dr, dc], ... ].
+        const dirs = this.customFigure ?? [
             [0, 0],   // сама клетка
             [-1, 0],  // вверх
             [1, 0],   // вниз
@@ -172,6 +201,53 @@ export class Game {
             throw new Error('Не удалось сгенерировать уровень после 10 попыток.');
     }
 
+    // Метод генерации поля песочницы «обратным ходом».
+    // К пустому полю применяется набор случайных различных клеток
+    // с пользовательской фигурой. Такая конфигурация гарантированно
+    // решаема: её решение — тот же набор нажатий. Поэтому в песочнице
+    // не бывает нерешаемых полей независимо от выбранной фигуры.
+    // Система уровней не используется: сложность задаётся случайным
+    // числом обратных ходов, а не номером уровня.
+    generateSandboxBoard()
+    {
+        let attempts = 0;
+        const maxAttempts = 10;
+        let isGenerated = false;
+
+        while (attempts < maxAttempts && !isGenerated)
+        {
+            this.moves = 0;
+
+            // Создаём пустое поле текущего размера
+            this.grid = Array.from(
+                { length: this.boardSize },
+                () => Array(this.boardSize).fill(0)
+            );
+
+            // Случайное число обратных ходов: от 1 до всех клеток поля.
+            // Клетки не повторяются — повторное нажатие одной клетки
+            // взаимоуничтожается и не добавляет сложности.
+            const maxMoves = this.boardSize * this.boardSize;
+            const moveCount = 1 + Math.floor(Math.random() * maxMoves);
+            const selectedMoves = this.#generateRandom(moveCount);
+
+            // Применяем выбранные ходы.
+            // toggle() использует пользовательскую фигуру (коммит 2).
+            for (const [r, c] of selectedMoves)
+                this.toggle(r, c);
+
+            // Поле не должно оказаться полностью выключенным,
+            // иначе победа наступит мгновенно.
+            if (!this.checkWin())
+                isGenerated = true;
+
+            attempts++;
+        }
+
+        if (!isGenerated)
+            throw new Error('Не удалось сгенерировать поле песочницы после 10 попыток.');
+    }
+
     #generateFromTemplate(n) 
     {
         if (n > 15) 
@@ -229,6 +305,15 @@ export class Game {
     // Метод перезапуска игры
     restart() 
     {
+        // В песочнице перезапуск даёт новое случайное поле
+        // с той же пользовательской фигурой.
+        if (this.isSandbox) 
+        {
+            this.generateSandboxBoard();
+            this.notify();
+            return;
+        }
+
         this.level = 1;
         this.isGameOver = false;
         this.totalScore = 0;                 // Сброс общего счёта
@@ -245,6 +330,9 @@ export class Game {
     {
         // Если игра завершена (победа на 15 уровне), рестарт уровня запрещен
         if (this.isGameOver) return;
+
+        // В песочнице нет уровней — перезапуск уровня невозможен.
+        if (this.isSandbox) return;
         
         this.generateLevel(this.level); // Генерируем новый уровень той же сложности
         this.notify(); // Оповещаем HUD и Renderer об изменениях
@@ -278,6 +366,73 @@ export class Game {
         this.restart();
     }
 
+    // ---------------------------------------------------------------
+    // Песочница: вход, выход и восстановление классической игры
+    // ---------------------------------------------------------------
+
+    // Вход в песочницу: принимает пользовательскую фигуру,
+    // сохраняет снимок классической партии и переключает поле 3×3.
+    startSandbox(figureOffsets) 
+    {
+        if (!Array.isArray(figureOffsets) || figureOffsets.length === 0)
+            throw new Error('Game: sandbox figure must not be empty');
+
+        // Снимок классики делаем только при первом входе,
+        // чтобы повторный вход со сменой фигуры не затёр его.
+        if (!this.isSandbox) 
+        {
+            this._classicSnapshot = {
+                boardSize: this.boardSize,
+                maxLevel: this.maxLevel,
+                generator: this.generator,
+                grid: this.grid.map(row => row.slice()),
+                moves: this.moves,
+                level: this.level,
+                isGameOver: this.isGameOver,
+                totalScore: this.totalScore,
+                levelMovesAccumulator: this.levelMovesAccumulator,
+                isHighScoreBeaten: this.isHighScoreBeaten
+            };
+        }
+
+        // Переключаем игру в режим песочницы.
+        this.setCustomFigure(figureOffsets);
+        this.isSandbox = true;
+        this.boardSize = 3;
+        this.isGameOver = false;
+
+        this.generateSandboxBoard();
+        this.notify();
+    }
+
+    // Выход из песочницы: возвращает классическую партию
+    // в том состоянии, в котором она была до входа.
+    stopSandbox() 
+    {
+        if (!this.isSandbox) return;
+
+        this.isSandbox = false;
+        this.clearCustomFigure();
+
+        const s = this._classicSnapshot;
+        if (s) 
+        {
+            this.boardSize = s.boardSize;
+            this.maxLevel = s.maxLevel;
+            this.generator = s.generator;
+            this.grid = s.grid;
+            this.moves = s.moves;
+            this.level = s.level;
+            this.isGameOver = s.isGameOver;
+            this.totalScore = s.totalScore;
+            this.levelMovesAccumulator = s.levelMovesAccumulator;
+            this.isHighScoreBeaten = s.isHighScoreBeaten;
+            this._classicSnapshot = null;
+        }
+
+        this.notify();
+    }
+
     #updateHighScore() 
     {
         const currentHighScore = this.highScores[this.boardSize] || 0;
@@ -291,5 +446,40 @@ export class Game {
     getHighScore() 
     {
         return this.highScores[this.boardSize] || 0;
+    }
+
+    /**
+     * Принимает пользовательскую фигуру как список смещений
+     * [dr, dc] относительно клетки клика. Формат совпадает
+     * с getFigureOffsets() из BoardInput и с массивом в toggle().
+     */
+    setCustomFigure(offsets) 
+    {
+        if (!Array.isArray(offsets))
+            throw new Error('Game: figure must be an array of offsets');
+
+        for (const offset of offsets) 
+        {
+            if (!Array.isArray(offset) || offset.length !== 2)
+                throw new Error('Game: each offset must be a pair [dr, dc]');
+
+            if (!Number.isInteger(offset[0]) || !Number.isInteger(offset[1]))
+                throw new Error('Game: offset values must be integers');
+        }
+
+        this.customFigure = offsets;
+    }
+
+    // Возврат к классическому кресту (выход из песочницы).
+    clearCustomFigure() 
+    {
+        this.customFigure = null;
+    }
+
+    // Признак пользовательской фигуры (нужен для ветвления логики
+    // в следующих коммитах: генерация песочницы, отключение очков).
+    hasCustomFigure() 
+    {
+        return Array.isArray(this.customFigure) && this.customFigure.length > 0;
     }
 }
