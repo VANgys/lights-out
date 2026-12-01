@@ -127,19 +127,19 @@ export class BoardInput {
     // Обработка движения мыши
     onCanvasMouseMove(event) 
     {
-        // Если игра завершена, эффект наведения не работает
-        if (this.game.isGameOver) return;
+        // Предпросмотр статичен: фигура применена, эффектов нет.
+        if (this.isFigurePreview) return;
+
+        // Завершение классической игры влияет только на обычное поле.
+        if (!this.isFigureEditing && this.game.isGameOver) return;
 
         const cell = this.getCell(event.clientX, event.clientY);
         
         if (cell) 
-            // Устанавливаем наведение на конкретную клетку
             this.renderer.setHover(cell.r, cell.c);
         else
-            // Если курсор между клетками, сбрасываем наведение
             this.renderer.setHover(-1, -1); 
         
-        // Перерисовываем поле, чтобы эффект отобразился
         this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
     }
 
@@ -176,13 +176,14 @@ export class BoardInput {
     // Обработка нажатия кнопки мыши (для эффекта утопания)
     onCanvasMouseDown(event) 
     {
-        if (this.game.isGameOver) return;
+        if (this.isFigurePreview) return;
+
+        if (!this.isFigureEditing && this.game.isGameOver) return;
 
         const cell = this.getCell(event.clientX, event.clientY);
         
         if (cell) 
         {
-            // Включаем эффект нажатия на конкретной клетке
             this.renderer.setPressed(cell.r, cell.c);
             this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
         }
@@ -191,11 +192,13 @@ export class BoardInput {
     // Обработка отпускания кнопки мыши (сброс эффекта утопания)
     onCanvasMouseUp(event) 
     {
-        if (this.game.isGameOver) return;
+        if (this.isFigurePreview) return;
+
+        if (!this.isFigureEditing && this.game.isGameOver) return;
 
         // Всегда сбрасываем эффект нажатия
         this.renderer.setPressed(-1, -1);
-        this.renderer.draw(this.game.grid, this.game.isGameOver);
+        this.renderer.draw(this.getVisibleGrid(), this.getVisibleGameOver());
     }
 
     // Обработка ухода курсора с поля (сброс всех эффектов)
