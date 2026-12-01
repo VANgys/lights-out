@@ -181,6 +181,86 @@ export class HUD {
         }
     }
 
+    /**
+     * Регистрация обработчика с автоматической очисткой.
+     * Нужна, чтобы повторный initModeDrawer() не дублировал подписки.
+     */
+    #listen(target, type, handler) {
+        if (!target) return;
+
+        target.addEventListener(type, handler);
+        this._modeDrawerTeardown.push(() =>
+            target.removeEventListener(type, handler)
+        );
+    }
+
+    // Снятие всех обработчиков предыдущей инициализации шторки.
+    #teardownModeDrawer() {
+        if (!Array.isArray(this._modeDrawerTeardown)) return;
+
+        for (const off of this._modeDrawerTeardown) off();
+        this._modeDrawerTeardown = [];
+    }
+
+    /**
+     * Открытие и закрытие шторки из вызывающего кода (main.js).
+     */
+    setModeDrawerOpen(isOpen) 
+    {
+        if (this._setDrawerOpen)
+            this._setDrawerOpen(Boolean(isOpen));
+    }
+
+    isModeDrawerOpen() 
+    {
+        return Boolean(this.modeDrawer?.classList.contains('is-open'));
+    }
+
+    getSelectedGameMode() 
+    {
+        return this.selectedGameMode ?? 'classic';
+    }
+
+    /**
+     * Управление визуальным состоянием песочницы.
+     * 'editing' — пользователь рисует фигуру;
+     * 'applied' — фигура применена;
+     * null      — обычный режим, состояния песочницы сняты.
+     */
+    setSandboxState(state) 
+    {
+        if (!this.modeRoot) return;
+
+        this.modeRoot.classList.remove(
+            'is-sandbox-editing',
+            'is-sandbox-applied'
+        );
+
+        if (state === 'editing') 
+        {
+            this.modeRoot.classList.add('is-sandbox-editing');
+            this.setSandboxApplyEnabled(true);
+            return;
+        }
+
+        if (state === 'applied')
+            this.modeRoot.classList.add('is-sandbox-applied');
+
+        this.setSandboxApplyEnabled(false);
+    }
+
+    /**
+     * Блокировка кнопки «Применить фигуру».
+     * Используется, когда выбранная комбинация пуста.
+     */
+    setSandboxApplyEnabled(isEnabled) 
+    {
+        if (!this.sandboxApplyButton) return;
+
+        this.sandboxApplyButton.disabled = !isEnabled;
+        this.sandboxApplyButton.classList.toggle('disabled', !isEnabled);
+    }
+
 /**
  * Управление шторкой и визуальными состояниями игровых режимов.
  * Редактирование пользовательской фигуры выполняется
