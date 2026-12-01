@@ -180,4 +180,63 @@ export class HUD {
             this.restartLevelEl.classList.toggle('disabled', isDisabled); 
         }
     }
+
+    /**
+     * Управление выдвижной панелью игровых режимов.
+     * Отвечает за открытие, закрытие и доступность панели.
+     */
+    initModeDrawer({ root, drawer, toggle, close, backdrop }) {
+        if (!drawer || !toggle) return;
+
+        // Изменение состояния шторки.
+        const setOpen = (isOpen) => {
+            drawer.classList.toggle('is-open', isOpen);
+            root?.classList.toggle('drawer-open', isOpen);
+
+            // Обновляем атрибуты доступности.
+            toggle.setAttribute('aria-expanded', String(isOpen));
+            toggle.setAttribute(
+                'aria-label',
+                isOpen ? 'Закрыть меню режимов' : 'Открыть меню режимов'
+            );
+
+            drawer.setAttribute('aria-hidden', String(!isOpen));
+            drawer.inert = !isOpen;
+
+            // Затемнение фона на мобильных устройствах.
+            if (backdrop) {
+                backdrop.hidden = !isOpen;
+            }
+        };
+
+        // Открытие и закрытие по кнопке-вкладке.
+        toggle.addEventListener('click', () => {
+            const isOpen = drawer.classList.contains('is-open');
+            setOpen(!isOpen);
+        });
+
+        // Закрытие по крестику.
+        close?.addEventListener('click', () => {
+            setOpen(false);
+        });
+
+        // Закрытие при нажатии на затемнённую область.
+        backdrop?.addEventListener('click', () => {
+            setOpen(false);
+        });
+
+        // Закрытие клавишей Escape.
+        document.addEventListener('keydown', (event) => {
+            if (
+                event.key === 'Escape' &&
+                drawer.classList.contains('is-open')
+            ) {
+                setOpen(false);
+            }
+        });
+
+        // Начальное состояние — шторка закрыта.
+        setOpen(false);
+    }
+
 }
