@@ -41,12 +41,12 @@
    Класс .is-open переключается через HUD.js */
 .mode-drawer {
   position: absolute;
-  z-index: 40;
+  z-index: 0;
   top: 0;
   bottom: 0;
   right: 100%;
   width: 350px;
-  transform: translateX(-100%);
+  transform: translateX(100%);
   visibility: hidden;
   pointer-events: none;
   transition:
@@ -91,6 +91,9 @@
   .mode-interface.drawer-open .game {
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
+
+    /* Не позволяем внешней тени затемнять выдвижную панель. */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
   }
 }
 
@@ -964,5 +967,3 @@
     box-sizing: border-box;
     overflow: hidden;
 }
-
-
