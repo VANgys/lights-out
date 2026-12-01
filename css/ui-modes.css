@@ -1,0 +1,649 @@
+/* ============================================================
+   ДОПОЛНЕНИЕ ИНТЕРФЕЙСА ТРЕТЬЕЙ МОДИФИКАЦИИ
+
+   Файл оформляет только панель выбора режимов, вкладку открытия
+   шторки и визуальное обозначение песочницы. Базовые стили игры
+   остаются в css/style.css.
+   ============================================================ */
+
+
+/* ============================================================
+   ОБЩИЙ КОНТЕЙНЕР
+   ============================================================ */
+
+/* Объединяет игровую карточку и боковую панель режимов.
+   Ширина основной карточки остаётся такой же, как у .page. */
+.mode-interface {
+  position: relative;
+  width: min(460px, 100%, max(280px, calc(100vh - 281px)));
+}
+
+/* Игровая страница заполняет контейнер без изменения ширины. */
+.mode-interface > .page {
+  width: 100%;
+}
+
+/* Игровая карточка находится ниже открытой панели режимов. */
+.mode-interface .game {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* ============================================================
+   ВЫДВИЖНАЯ ПАНЕЛЬ РЕЖИМОВ
+   ============================================================ */
+
+/* На компьютере шторка располагается слева от игровой карточки.
+   Её ширина увеличена до 350 px, а верхняя и нижняя границы
+   привязаны к контейнеру, поэтому панель повторяет высоту игры.
+   В закрытом состоянии она скрыта за левой границей контейнера.
+   Класс .is-open добавляется скриптом ui-modes.js. */
+.mode-drawer {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 350px;
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform .28s ease,
+    visibility 0s linear .28s;
+}
+
+/* При открытии панель выдвигается вплотную к левой границе игры. */
+.mode-drawer.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform .28s ease,
+    visibility 0s;
+}
+
+/* Внутренняя панель использует те же параметры, что и .game:
+   тот же градиент, рамку, радиус и двойную тень.
+   Поэтому новая панель выглядит как часть исходного интерфейса. */
+.mode-drawer__panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* Верхний отступ совпадает с padding-top у .game (35px),
+     поэтому «Режимы игры» и «Lights Out» начинаются на одной линии. */
+  padding: 35px 20px 20px;
+  border: 1px solid rgba(73, 80, 126, .28);
+  /* Внешние левые углы остаются скруглёнными как у .game,
+     а правые углы сделаны прямыми: эта сторона стыкуется с игрой. */
+  border-radius: 20px 0 0 20px;
+  background: linear-gradient(145deg, rgba(45, 51, 88, .95), rgba(36, 41, 71, .98));
+  color: var(--text);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .025);
+  font-family: inherit;
+}
+
+/* Когда панель открыта на компьютере, её правая сторона стыкуется
+   с левой стороной игровой карточки. Убираем скругление у карточки
+   только на этой общей границе, чтобы между блоками не просматривался фон. */
+@media (min-width: 601px) {
+  .mode-interface.drawer-open .game {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+
+/* Заголовок панели и кнопка закрытия находятся в одной строке. */
+.mode-drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  /* Не добавляем лишний вертикальный промежуток перед подзаголовком:
+     первый заголовок раздела должен совпадать по высоте с subtitle игры. */
+  margin-bottom: 0;
+}
+
+/* Типографика заголовка соответствует заголовку Lights Out. */
+.mode-drawer__header h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+/* Кнопка закрытия шторки использует шрифт и цвет исходной игры. */
+.mode-drawer__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .14s ease;
+}
+
+.mode-drawer__close:hover {
+  background: rgba(255, 255, 255, .06);
+}
+
+
+/* ============================================================
+   ЗАГОЛОВКИ РАЗДЕЛОВ
+   ============================================================ */
+
+/* Названия групп используют второстепенный цвет исходной игры. */
+.mode-section-title {
+  margin: 14px 0 9px;
+  color: var(--muted);
+  font-family: inherit;
+  /* Повторяем типографику подзаголовка "Погасите все клетки":
+     тот же размер, обычное начертание и межбуквенный интервал. */
+  font-size: 13px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+}
+
+/* Первый подзаголовок расположен сразу под шапкой панели.
+   Его верхняя граница совпадает с началом "Погасите все клетки"
+   в верхнем блоке игровой карточки. */
+.mode-drawer__header + .mode-section-title {
+  margin-top: 0;
+}
+
+
+/* ============================================================
+   КАРТОЧКИ ВЫБОРА РЕЖИМОВ
+   ============================================================ */
+
+/* Неактивная карточка режима повторяет .restart-game-btn:
+   - такой же полупрозрачный фон;
+   - такая же фиолетовая рамка;
+   - такой же цвет текста;
+   - отсутствие тени;
+   - та же типографика, что у кнопок перезапуска. */
+.mode-drawer .mode-choice {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 21px;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 91px;
+  margin: 9px 0;
+  padding: 10px;
+  border: 1px solid rgba(105, 86, 233, .4);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--text);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background .14s ease,
+    border-color .14s ease,
+    color .14s ease,
+    box-shadow .14s ease,
+    transform .12s ease;
+}
+
+/* Наведение полностью повторяет .restart-game-btn:hover. */
+.mode-drawer .mode-choice:hover {
+  border-color: var(--purple);
+  background: rgba(255, 255, 255, .12);
+  box-shadow: none;
+}
+
+/* Нажатие использует такой же лёгкий эффект, как кнопки игры. */
+.mode-drawer .mode-choice:active {
+  transform: translateY(1px) scale(.99);
+}
+
+/* Активный режим повторяет основную фиолетовую заливку
+   активной кнопки размера .size-btn.active.
+   Текст и индикатор становятся белыми для контраста. */
+.mode-drawer .mode-choice.is-active {
+  padding: 10px;
+  border: 1px solid var(--purple);
+  border-radius: 10px;
+  background: var(--purple);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(55, 42, 165, .3);
+}
+
+/* При наведении активная карточка использует цвет hover исходной игры. */
+.mode-drawer .mode-choice.is-active:hover {
+  border-color: var(--purple-hover);
+  background: var(--purple-hover);
+  box-shadow: 0 4px 10px rgba(55, 42, 165, .3);
+}
+
+/* Эффект фокуса клавиатуры выполнен по образцу .restart:focus-visible. */
+.mode-drawer .mode-choice:focus-visible,
+.mode-drawer__close:focus-visible,
+.mode-drawer-toggle:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .8);
+  outline-offset: 3px;
+}
+
+
+/* ============================================================
+   МИНИАТЮРЫ ИГРОВЫХ ФИГУР
+   ============================================================ */
+
+/* Миниатюра фигуры отображается в виде сетки 3×3.
+   Для фона используются базовые тёмные цвета исходной игры. */
+.mode-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 58px;
+  height: 58px;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+/* Неактивные клетки миниатюры. */
+.mode-preview i {
+  display: block;
+  min-width: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .12);
+}
+
+/* Активные клетки используют тот же жёлтый цвет,
+   что и показатель очков в исходной панели метрик. */
+.mode-preview i.is-on {
+  background: #ffb30b;
+  box-shadow: 0 0 7px rgba(255, 179, 11, .2);
+}
+
+/* В миниатюре песочницы активные клетки используют основной фиолетовый. */
+.mode-preview--sandbox i.is-on {
+  background: var(--purple);
+  box-shadow: 0 0 7px rgba(105, 86, 233, .25);
+}
+
+
+/* ============================================================
+   НАЗВАНИЯ И ОПИСАНИЯ РЕЖИМОВ
+   ============================================================ */
+
+.mode-choice__copy {
+  min-width: 0;
+}
+
+/* Название режима наследует начертание кнопок исходной игры. */
+.mode-choice__copy strong {
+  display: block;
+  margin-bottom: 5px;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+/* Описание режима использует второстепенный цвет --muted. */
+.mode-choice__copy small {
+  display: block;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+
+/* На активной фиолетовой карточке описание становится светлее,
+   чтобы сохранялся достаточный контраст с фоном. */
+.mode-choice.is-active .mode-choice__copy small {
+  color: rgba(255, 255, 255, .86);
+}
+
+
+/* ============================================================
+   ИНДИКАТОР ВЫБРАННОГО РЕЖИМА
+   ============================================================ */
+
+/* Неактивный индикатор — круглый контур цвета --muted. */
+.mode-choice__check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+/* В активном режиме индикатор выделяется белым контуром
+   и полупрозрачной белой заливкой на фиолетовом фоне. */
+.mode-choice.is-active .mode-choice__check {
+  border-color: rgba(255, 255, 255, .9);
+  background: rgba(255, 255, 255, .14);
+  box-shadow: none;
+}
+
+.mode-choice.is-active .mode-choice__check::after {
+  content: "✓";
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+
+/* ============================================================
+   РАЗДЕЛИТЕЛЬ И ИНФОРМАЦИОННАЯ ПЛАШКА
+   ============================================================ */
+
+/* Разделитель использует нейтральный цвет из исходной панели метрик. */
+.mode-section-divider {
+  height: 1px;
+  margin: 17px 0 14px;
+  background: rgba(255, 255, 255, .08);
+}
+
+/* Информационная плашка повторяет оформление .metrics:
+   тот же фон, рамка и радиус скругления. */
+.mode-drawer__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  /* Плашка следует сразу за карточкой «Своя фигура»,
+     а не растягивает пустое пространство до нижнего края панели. */
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, .05);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--text);
+}
+
+/* Значок информации использует фиолетовый цвет основной кнопки. */
+.mode-drawer__note-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--purple);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mode-drawer__note p {
+  margin: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.mode-drawer__note strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   ВКЛАДКА ОТКРЫТИЯ ШТОРКИ
+   ============================================================ */
+
+/* Вкладка оформлена как основная кнопка .restart:
+   тот же фиолетовый цвет, отсутствие рамки, радиус и тень. */
+.mode-drawer-toggle {
+  position: absolute;
+  z-index: 45;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 86px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 10px;
+  background: var(--purple);
+  color: #fff;
+  box-shadow: 0 7px 17px rgba(55, 42, 165, .20);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .14s ease, left .28s ease, box-shadow .14s ease;
+}
+
+/* Наведение повторяет .restart:hover. */
+.mode-drawer-toggle:hover {
+  background: var(--purple-hover);
+  box-shadow: 0 9px 20px rgba(55, 42, 165, .28);
+}
+
+.mode-drawer-toggle__arrow {
+  font-size: 27px;
+  line-height: 1;
+  transition: transform .2s ease;
+}
+
+
+/* ============================================================
+   ВИЗУАЛЬНОЕ ОФОРМЛЕНИЕ ПЕСОЧНИЦЫ
+   ============================================================ */
+
+/* Плашка скрыта, пока не выбран режим песочницы. */
+.sandbox-indicator {
+  display: none;
+}
+
+/* В песочнице вместо классических показателей скрывается блок метрик. */
+.game.is-sandbox .metrics {
+  display: none;
+}
+
+/* Плашка песочницы повторяет фон и рамку панели .metrics. */
+.game.is-sandbox .sandbox-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 0 16px;
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 255, 255, .05);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--text);
+}
+
+.sandbox-indicator__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  background: rgba(105, 86, 233, .18);
+  color: var(--purple);
+  font-size: 16px;
+}
+
+.sandbox-indicator strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sandbox-indicator small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+
+/* ============================================================
+   ЗАТЕМНЕНИЕ ФОНА ПРИ ОТКРЫТИИ ШТОРКИ НА ТЕЛЕФОНЕ
+   ============================================================ */
+
+/* Затемнение скрыто по умолчанию и включается на мобильных экранах. */
+.mode-backdrop {
+  display: none;
+}
+
+
+/* ============================================================
+   АДАПТАЦИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ
+   ============================================================ */
+
+@media (max-width: 600px) {
+
+  /* Ширина контейнера сохраняет исходные ограничения игровой карточки. */
+  .mode-interface {
+    width: min(460px, 100%, max(280px, calc(100vh - 281px)));
+  }
+
+  /* На телефоне панель накладывается на левую часть игровой карточки.
+     В закрытом состоянии остаётся видимой узкая часть шторки. */
+  .mode-drawer {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    width: min(340px, 82vw);
+    height: auto;
+    max-height: calc(100vh - 24px);
+    transform: translateX(calc(-100% + 18px)) translateY(-50%);
+    visibility: visible;
+    pointer-events: none;
+    overflow: visible;
+    transition:
+      transform .28s ease,
+      visibility 0s;
+  }
+
+  /* Открытая мобильная шторка располагается поверх левой части поля. */
+  .mode-drawer.is-open {
+    transform: translateX(0) translateY(-50%);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* Если содержимое панели не помещается по высоте,
+     пользователь может прокрутить её внутреннюю область. */
+  .mode-drawer__panel {
+    height: auto;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    /* Левая кромка прилегает к краю экрана без скругления;
+       правая остаётся слегка скруглённой, поскольку панель накладывается на игру. */
+    border-radius: 0 18px 18px 0;
+    padding: 19px 14px 17px;
+  }
+
+  /* На телефоне плашка остаётся сразу под списком режимов,
+     чтобы не создавать лишнее пустое пространство в шторке. */
+  .mode-drawer__note {
+    margin-top: 16px;
+  }
+
+  /* Вкладка открытия шторки уменьшается для мобильного экрана. */
+  .mode-drawer-toggle {
+    left: 0;
+    width: 20px;
+    height: 78px;
+  }
+
+  /* При открытом меню вкладка перемещается к его правой границе. */
+  .mode-interface.drawer-open .mode-drawer-toggle {
+    left: min(340px, 82vw);
+  }
+
+  /* Затемняющий слой располагается между карточкой игры и шторкой. */
+  .mode-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(7, 9, 22, .62);
+    backdrop-filter: blur(2px);
+  }
+
+  .mode-drawer {
+    z-index: 40;
+  }
+}
+
+
+/* ============================================================
+   ДОПОЛНИТЕЛЬНАЯ АДАПТАЦИЯ ДЛЯ УЗКИХ ЭКРАНОВ
+   ============================================================ */
+
+@media (max-width: 480px) {
+  .mode-drawer__header h2 {
+    font-size: 20px;
+  }
+
+  .mode-drawer .mode-choice {
+    grid-template-columns: 54px minmax(0, 1fr) 21px;
+    gap: 9px;
+    min-height: 86px;
+    padding: 9px;
+  }
+
+  .mode-drawer .mode-choice.is-active {
+    padding: 9px;
+  }
+
+  .mode-preview {
+    width: 54px;
+    height: 54px;
+  }
+
+  .mode-choice__copy strong {
+    font-size: 14px;
+  }
+
+  .mode-choice__copy small {
+    font-size: 12px;
+  }
+}
+
+
+/* ============================================================
+   ДОСТУПНОСТЬ: УЧЁТ НАСТРОЙКИ ОТКЛЮЧЕНИЯ АНИМАЦИИ
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-drawer,
+  .mode-choice,
+  .mode-drawer-toggle,
+  .mode-drawer-toggle__arrow,
+  .mode-drawer__close {
+    transition: none;
+  }
+}

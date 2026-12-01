@@ -1,96 +1,347 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <!-- Кодировка и адаптивность для мобильных устройств (NFR-11) -->
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <title>Lights Out</title>
-    
-    <!-- Подключение внешних стилей -->
-    <link rel="stylesheet" href="css/style.css">
-    
-    <!-- [FR-1 / UI-5]: Если JavaScript отключен, скрываем Canvas, 
-    так как игра не сможет работать без скриптов -->
-    <noscript><style>.board-canvas { display: none; }</style></noscript>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lights Out</title>
+
+  <!-- Основные стили игры: оформление игровой карточки,
+       игрового поля, метрик и кнопок управления. -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Дополнительные стили третьей модификации:
+       выдвижная панель режимов, карточки выбора и оформление песочницы. -->
+  <link rel="stylesheet" href="css/ui-modes.css">
+
+  <!-- При отключённом JavaScript скрываем Canvas,
+       поскольку без скриптов игровое поле не сможет функционировать. -->
+  <noscript><style>.board-canvas { display: none; }</style></noscript>
 </head>
 <body>
+
+  <!-- ==========================================================
+       ОБЩИЙ КОНТЕЙНЕР ИНТЕРФЕЙСА
+       Объединяет выдвижную панель режимов и основную игровую карточку.
+       ========================================================== -->
+  <div class="mode-interface" id="mode-interface">
+
+    <!-- Затемняющий слой для мобильной версии.
+         Появляется при открытии шторки и позволяет закрыть её
+         нажатием на свободную область экрана. По умолчанию скрыт. -->
+    <button class="mode-backdrop" id="mode-backdrop" type="button" aria-label="Закрыть меню режимов" hidden></button>
+
+
+    <!-- ==========================================================
+         ВЫДВИЖНАЯ ПАНЕЛЬ ВЫБОРА РЕЖИМОВ
+         По умолчанию закрыта. Атрибуты aria-hidden и inert
+         предотвращают взаимодействие с её содержимым,
+         пока панель не открыта.
+         ========================================================== -->
+    <aside class="mode-drawer" id="mode-drawer" aria-label="Режимы игры" aria-hidden="true" inert>
+
+      <!-- Внутренняя область шторки, содержащая заголовок,
+           список доступных режимов и информационную плашку. -->
+      <div class="mode-drawer__panel">
+
+        <!-- Заголовок панели и кнопка её закрытия. -->
+        <div class="mode-drawer__header">
+          <h2>Режимы игры</h2>
+
+          <!-- Кнопка закрытия шторки. -->
+          <button class="mode-drawer__close" id="mode-drawer-close" type="button" aria-label="Закрыть меню">×</button>
+        </div>
+
+
+        <!-- ======================================================
+             КЛАССИЧЕСКИЕ РЕЖИМЫ
+             В обоих режимах сохраняется классическая система
+             уровней, очков, рекордов и подсчёта ходов.
+             ====================================================== -->
+        <p class="mode-section-title">Классические режимы</p>
+
+
+        <!-- Режим 1. Классический крест.
+             Выбран по умолчанию при первом запуске интерфейса.
+             data-game-mode используется JavaScript для определения
+             выбранного режима.
+             aria-pressed отражает состояние кнопки для вспомогательных
+             технологий.
+        -->
+        <button class="mode-choice is-active" type="button" data-game-mode="classic" aria-pressed="true">
+
+          <!-- Миниатюра классического креста размером 3×3.
+               Активные клетки обозначены классом is-on.
+               aria-hidden скрывает декоративную миниатюру
+               от программ чтения с экрана. -->
+          <span class="mode-preview" aria-hidden="true">
+            <i></i><i class="is-on"></i><i></i>
+            <i class="is-on"></i><i class="is-on"></i><i class="is-on"></i>
+            <i></i><i class="is-on"></i><i></i>
+          </span>
+
+          <!-- Название режима и краткое описание принципа его работы. -->
+          <span class="mode-choice__copy">
+            <strong>Классический крест</strong>
+            <small>Центральная клетка и её соседи по сторонам</small>
+          </span>
+
+          <!-- Индикатор выбранного режима.
+               При активации карточки внутри него отображается галочка. -->
+          <span class="mode-choice__check" aria-hidden="true"></span>
+        </button>
+
+
+        <!-- Режим 2. Диагональный крест.
+             Использует ту же структуру классического режима,
+             но отличается расположением переключаемых клеток.
+             Визуально пока не выбран.
+        -->
+        <button class="mode-choice" type="button" data-game-mode="diagonal" aria-pressed="false">
+
+          <!-- Миниатюра диагонального креста размером 3×3:
+               центральная клетка и четыре угловые клетки. -->
+          <span class="mode-preview" aria-hidden="true">
+            <i class="is-on"></i><i></i><i class="is-on"></i>
+            <i></i><i class="is-on"></i><i></i>
+            <i class="is-on"></i><i></i><i class="is-on"></i>
+          </span>
+
+          <!-- Название и описание диагонального режима. -->
+          <span class="mode-choice__copy">
+            <strong>Диагональный крест</strong>
+            <small>Центральная клетка и четыре диагонали</small>
+          </span>
+
+          <!-- Индикатор выбранного режима. -->
+          <span class="mode-choice__check" aria-hidden="true"></span>
+        </button>
+
+
+        <!-- Разделитель между классическими режимами
+             и режимом свободной игры. -->
+        <div class="mode-section-divider"></div>
+
+        <!-- Заголовок отдельного раздела песочницы. -->
+        <p class="mode-section-title">Песочница</p>
+
+
+        <!-- ======================================================
+             РЕЖИМ 3. ПЕСОЧНИЦА
+             Предназначен для свободной игры с пользовательской фигурой.
+             В отличие от классических режимов, не использует
+             систему усложнения уровней, очки и рекорды.
+             ====================================================== -->
+        <button class="mode-choice" type="button" data-game-mode="sandbox" aria-pressed="false">
+
+          <!-- Миниатюра пользовательской фигуры.
+               Для активных клеток используется отдельный класс
+               mode-preview--sandbox, чтобы визуально отличать
+               песочницу от классических режимов. -->
+          <span class="mode-preview mode-preview--sandbox" aria-hidden="true">
+            <i class="is-on"></i><i></i><i class="is-on"></i>
+            <i></i><i class="is-on"></i><i class="is-on"></i>
+            <i></i><i class="is-on"></i><i></i>
+          </span>
+
+          <!-- Название и краткое описание песочницы. -->
+          <span class="mode-choice__copy">
+            <strong>Своя фигура</strong>
+            <small>Свободная игра с пользовательской комбинацией</small>
+          </span>
+
+          <!-- Индикатор выбранного режима. -->
+          <span class="mode-choice__check" aria-hidden="true"></span>
+        </button>
+
+
+        <!-- Информационная плашка в нижней части панели.
+             Объясняет отличие песочницы от классических режимов. -->
+        <div class="mode-drawer__note">
+
+          <!-- Декоративный значок информации. -->
+          <span class="mode-drawer__note-icon" aria-hidden="true">i</span>
+
+          <!-- Пояснение об отсутствии классических игровых метрик. -->
+          <p>
+            <strong>Отдельный режим</strong>В песочнице нет уровней, очков и рекордов.
+          </p>
+        </div>
+      </div>
+
+    </aside>
+
+
+    <!-- ==========================================================
+         ВКЛАДКА ОТКРЫТИЯ ШТОРКИ
+         Остаётся видимой в закрытом состоянии и располагается
+         у левой границы игровой карточки.
+         ========================================================== -->
+    <button class="mode-drawer-toggle" id="mode-drawer-toggle" type="button"
+            aria-controls="mode-drawer" aria-expanded="false" aria-label="Открыть меню режимов">
+
+      <!-- Стрелка указывает на возможность открытия панели.
+           Её направление может изменяться при открытии шторки. -->
+      <span class="mode-drawer-toggle__arrow" aria-hidden="true">›</span>
+    </button>
+
+
+    <!-- ==========================================================
+         ОСНОВНАЯ ОБЛАСТЬ ИГРЫ
+         Содержит существующий интерфейс Lights Out.
+         Его структура сохраняется, чтобы не нарушить работу
+         уже реализованной игровой логики.
+         ========================================================== -->
     <div class="page">
-        <!-- Основной контейнер игры -->
-        <main class="game" aria-label="Игра Lights Out">
-            
-            <!-- Верхняя панель: Заголовок слева, кнопки размеров справа -->
-            <!-- [UI-4]: Заголовок и подзаголовок игры -->
-            <div class="top">
-                <div class="titles">
-                    <h1>Lights Out</h1>
-                    <div class="subtitle">Погасите все клетки</div>
-                </div>
-                
-                <div class="size-selector">
-                    <button type="button" class="size-btn" data-size="3">3×3</button>
-                    <button type="button" class="size-btn active" data-size="5">5×5</button>
-                    <button type="button" class="size-btn" data-size="7">7×7</button>
-                </div>
-            </div>
 
-            <!-- Полоса метрик: Уровень, Ходы, Очки, Рекорд -->
-            <div class="metrics">
-                <div class="metric">
-                    <div class="label">Уровень</div>
-                    <div class="value"><span id="current-level">1</span>/<span id="max-level">15</span></div>
-                </div>
-                <div class="divider"></div>
-                
-                <div class="metric">
-                    <div class="label">Ходы</div>
-                    <div class="value" id="moves-value">0</div>
-                </div>
-                <div class="divider"></div>
-                
-                <div class="metric">
-                    <div class="label">Очки</div>
-                    <div class="value yellow" id="score-value">0</div>
-                </div>
-                <div class="divider"></div>
-                
-                <div class="metric">
-                    <div class="label">Рекорд</div>
-                    <div class="value" id="highscore-value">0</div>
-                </div>
-            </div>
+      <!-- Главная игровая карточка. -->
+      <main class="game" aria-label="Игра Lights Out">
 
-            <!-- [UI-1 / FR-1]: Игровое поле на Canvas
-                 id="board" — точка привязки для BoardRenderer и BoardInput -->
-            <div class="field-area">
-                <canvas id="board" width="400" height="400" class="board-canvas" role="img" aria-label="Игровое поле"></canvas>
-                
-                <!-- [UI-5 / FR-1]: Статическое сообщение об ошибке при отключенном JS -->
-                <noscript>
-                    <div class="error-fallback" role="alert">Для игры необходимо включить JavaScript</div>
-                </noscript>
-            </div>
+        <!-- ======================================================
+             ВЕРХНЯЯ ПАНЕЛЬ
+             Содержит название игры и переключатель размера поля.
+             ====================================================== -->
+        <div class="top">
 
-            <!-- [UI-6 / FR-13]: Слот для сообщения о победе. По умолчанию скрыт атрибутом hidden -->
-            <div class="status-slot" aria-live="polite">
-                <span class="win-message" id="win-message" hidden>Вы победили!</span>
-            </div>
+          <!-- Название игры и краткая инструкция. -->
+          <div class="titles">
+            <h1>Lights Out</h1>
+            <div class="subtitle">Погасите все клетки</div>
+          </div>
 
-            <!-- Кнопка перезапуска текущего уровня (главная, фиолетовая)-->
-            <button class="restart" id="restart-level-button" type="button">
-                Перезапустить уровень
-            </button>
-            
-             <!-- [UI-3 / FR-11 / FR-12]: Кнопка перезапуска игры (второстепенная, прозрачная)-->
-            <button class="restart restart-game-btn" id="restart-button" type="button">
-                Перезапустить игру
-            </button>
+          <!-- Переключатель размера игрового поля.
+               Атрибут data-size используется JavaScript
+               для выбора размеров 3×3, 5×5 или 7×7.
+               По умолчанию выбрано поле 5×5. -->
+          <div class="size-selector">
+            <button type="button" class="size-btn" data-size="3">3×3</button>
+            <button type="button" class="size-btn active" data-size="5">5×5</button>
+            <button type="button" class="size-btn" data-size="7">7×7</button>
+          </div>
+        </div>
 
-        </main>
+
+        <!-- ======================================================
+             БЛОК ИГРОВЫХ МЕТРИК
+             Используется в классическом и диагональном режимах.
+             В песочнице скрывается с помощью класса is-sandbox
+             на основной игровой карточке.
+             ====================================================== -->
+        <div class="metrics" id="game-metrics">
+
+          <!-- Текущий уровень и общее количество уровней
+               для выбранного размера игрового поля. -->
+          <div class="metric">
+            <div class="label">Уровень</div>
+            <div class="value"><span id="current-level">1</span>/<span id="max-level">15</span></div>
+          </div>
+
+          <!-- Вертикальный разделитель между показателями. -->
+          <div class="divider"></div>
+
+          <!-- Количество ходов, выполненных на текущем уровне. -->
+          <div class="metric">
+            <div class="label">Ходы</div>
+            <div class="value" id="moves-value">0</div>
+          </div>
+
+          <!-- Вертикальный разделитель между показателями. -->
+          <div class="divider"></div>
+
+          <!-- Количество набранных очков в текущей игровой сессии. -->
+          <div class="metric">
+            <div class="label">Очки</div>
+            <div class="value yellow" id="score-value">0</div>
+          </div>
+
+          <!-- Вертикальный разделитель между показателями. -->
+          <div class="divider"></div>
+
+          <!-- Рекорд для выбранного размера игрового поля. -->
+          <div class="metric">
+            <div class="label">Рекорд</div>
+            <div class="value" id="highscore-value">0</div>
+          </div>
+        </div>
+
+
+        <!-- ======================================================
+             ИНДИКАТОР РЕЖИМА "ПЕСОЧНИЦА"
+             По умолчанию скрыт.
+             При выборе песочницы отображается вместо блока метрик,
+             визуально обозначая переход к свободной игре.
+             ====================================================== -->
+        <div class="sandbox-indicator" id="sandbox-indicator" aria-live="polite">
+
+          <!-- Декоративный символ, обозначающий свободный режим. -->
+          <span class="sandbox-indicator__mark" aria-hidden="true">✦</span>
+
+          <!-- Название режима и пояснение об отсутствии метрик
+               и системы усложнения уровней. -->
+          <span>
+            <strong>Песочница</strong>
+            <small>Свободная игра без уровней и системы очков</small>
+          </span>
+        </div>
+
+
+        <!-- ======================================================
+             ИГРОВОЕ ПОЛЕ
+             Canvas используется для отрисовки клеток и обработки
+             их визуального состояния.
+             ====================================================== -->
+        <div class="field-area">
+
+          <!-- Холст игрового поля.
+               Размеры, состояние клеток и их отображение
+               задаются JavaScript-модулями игры. -->
+          <canvas id="board" width="400" height="400" class="board-canvas" role="img" aria-label="Игровое поле"></canvas>
+
+          <!-- Резервное сообщение для пользователей,
+               у которых отключён JavaScript. -->
+          <noscript>
+            <div class="error-fallback" role="alert">Для игры необходимо включить JavaScript</div>
+          </noscript>
+        </div>
+
+
+        <!-- ======================================================
+             ОБЛАСТЬ СООБЩЕНИЙ О СОСТОЯНИИ ИГРЫ
+             Используется для отображения результата прохождения игры.
+             ====================================================== -->
+        <div class="status-slot" aria-live="polite">
+
+          <!-- Сообщение о победе.
+               По умолчанию скрыто и отображается при успешном
+               завершении игры. -->
+          <span class="win-message" id="win-message" hidden>Вы победили!</span>
+        </div>
+
+
+        <!-- ======================================================
+             КНОПКИ УПРАВЛЕНИЯ ИГРОЙ
+             Сохраняют существующие идентификаторы для совместимости
+             с уже реализованной логикой.
+             ====================================================== -->
+
+        <!-- Перезапуск текущего уровня с сохранением его номера. -->
+        <button class="restart" id="restart-level-button" type="button">Перезапустить уровень</button>
+
+        <!-- Полный перезапуск игры с переходом к первому уровню. -->
+        <button class="restart restart-game-btn" id="restart-button" type="button">Перезапустить игру</button>
+
+      </main>
     </div>
+  </div>
 
-    <!-- Архитектура ES-модулей: подключаем только main.js, 
-         который через import свяжет все остальные классы -->
-    <script type="module" src="js/main.js"></script>
+
+  <!-- ==========================================================
+       ПОДКЛЮЧЕНИЕ JAVASCRIPT-МОДУЛЕЙ
+       ========================================================== -->
+
+  <!-- Основной игровой модуль.
+       Управляет игровым процессом, Canvas, вводом пользователя,
+       уровнями, метриками и существующими элементами интерфейса. -->
+  <script type="module" src="js/main.js"></script>
+
 </body>
 </html>
