@@ -182,6 +182,53 @@ export class Game {
             throw new Error('Не удалось сгенерировать уровень после 10 попыток.');
     }
 
+    // Метод генерации поля песочницы «обратным ходом».
+    // К пустому полю применяется набор случайных различных клеток
+    // с пользовательской фигурой. Такая конфигурация гарантированно
+    // решаема: её решение — тот же набор нажатий. Поэтому в песочнице
+    // не бывает нерешаемых полей независимо от выбранной фигуры.
+    // Система уровней не используется: сложность задаётся случайным
+    // числом обратных ходов, а не номером уровня.
+    generateSandboxBoard()
+    {
+        let attempts = 0;
+        const maxAttempts = 10;
+        let isGenerated = false;
+
+        while (attempts < maxAttempts && !isGenerated)
+        {
+            this.moves = 0;
+
+            // Создаём пустое поле текущего размера
+            this.grid = Array.from(
+                { length: this.boardSize },
+                () => Array(this.boardSize).fill(0)
+            );
+
+            // Случайное число обратных ходов: от 1 до всех клеток поля.
+            // Клетки не повторяются — повторное нажатие одной клетки
+            // взаимоуничтожается и не добавляет сложности.
+            const maxMoves = this.boardSize * this.boardSize;
+            const moveCount = 1 + Math.floor(Math.random() * maxMoves);
+            const selectedMoves = this.#generateRandom(moveCount);
+
+            // Применяем выбранные ходы.
+            // toggle() использует пользовательскую фигуру (коммит 2).
+            for (const [r, c] of selectedMoves)
+                this.toggle(r, c);
+
+            // Поле не должно оказаться полностью выключенным,
+            // иначе победа наступит мгновенно.
+            if (!this.checkWin())
+                isGenerated = true;
+
+            attempts++;
+        }
+
+        if (!isGenerated)
+            throw new Error('Не удалось сгенерировать поле песочницы после 10 попыток.');
+    }
+
     #generateFromTemplate(n) 
     {
         if (n > 15) 
