@@ -41,12 +41,12 @@
    Класс .is-open переключается через HUD.js */
 .mode-drawer {
   position: absolute;
-  z-index: 40;
+  z-index: 0;
   top: 0;
   bottom: 0;
   right: 100%;
   width: 350px;
-  transform: translateX(-100%);
+  transform: translateX(100%);
   visibility: hidden;
   pointer-events: none;
   transition:
@@ -91,6 +91,9 @@
   .mode-interface.drawer-open .game {
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
+
+    /* Не позволяем внешней тени затемнять выдвижную панель. */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
   }
 }
 
@@ -112,7 +115,7 @@
   color: var(--text);
   font-family: inherit;
   font-size: 22px;
-  line-height: 1.2;
+  line-height: normal;
   font-weight: 750;
 }
 
@@ -160,7 +163,7 @@
    Его верхняя граница совпадает с началом "Погасите все клетки"
    в верхнем блоке игровой карточки. */
 .mode-drawer__header + .mode-section-title {
-  margin-top: 0;
+  margin-top: 4px;
 }
 
 
@@ -442,45 +445,89 @@
 }
 
 .mode-drawer-toggle__arrow {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   font-size: 27px;
   line-height: 1;
-  transition: transform .2s ease;
 }
 
+/* Закрытая шторка — направление влево. */
+.mode-drawer-toggle__arrow::before {
+  content: "‹";
+  transform: translateY(-2px);
+}
+
+/* Открытая шторка — направление вправо. */
+.mode-interface.drawer-open .mode-drawer-toggle__arrow::before {
+  content: "›";
+}
 
 /* ============================================================
    ВИЗУАЛЬНОЕ ОФОРМЛЕНИЕ ПЕСОЧНИЦЫ
    ============================================================ */
 
-/* Плашка скрыта, пока не выбран режим песочницы. */
+/* Информационный блок песочницы вместо метрик */
 .sandbox-indicator {
-  display: none;
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+
+    display: none;
+    align-items: center;
+    gap: 12px;
+
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, .05);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .035);
+
+    overflow: hidden;
 }
 
+/* Значок ✦ */
 .sandbox-indicator__mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
-  border-radius: 9px;
-  background: rgba(105, 86, 233, .18);
-  color: var(--purple);
-  font-size: 16px;
+    display: grid;
+    place-items: center;
+
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+
+    border-radius: 10px;
+    background: rgba(105, 86, 233, .18);
+    color: var(--purple);
+
+    font-size: 18px;
+}
+
+/* Текстовая часть */
+.sandbox-indicator .sandbox-phase {
+    flex: 1;
+    min-width: 0;
 }
 
 .sandbox-indicator strong {
-  display: block;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+    display: block;
+    margin-bottom: 3px;
+
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .sandbox-indicator small {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 13px;
+    display: block;
+
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
 }
 
 
@@ -861,13 +908,24 @@
   pointer-events: none;
 }
 
-/* После применения фигуры скрываем перезапуск уровня,
-   но сохраняем занимаемое им пространство. */
+/* В песочнице кнопка перезапуска уровня полностью убирается из разметки. */
 .mode-interface.is-sandbox-applied #restart-level-button {
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
 
+.mode-interface.is-sandbox-applied .game > .restart-game-btn {
+  margin-top: 0;
+  background: var(--purple);
+  border: 0;
+  color: #fff;
+  box-shadow: 0 7px 17px rgba(55, 42, 165, .20);
+}
+
+/* Наведение */
+.mode-interface.is-sandbox-applied .game > .restart-game-btn:hover {
+  background: var(--purple-hover);
+  box-shadow: 0 9px 20px rgba(55, 42, 165, .28);
+}
 
 /* ============================================================
    АДАПТАЦИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ
@@ -932,10 +990,4 @@
     margin: 0;
     box-sizing: border-box;
     overflow: hidden;
-}
-
-.mode-interface.is-sandbox-editing .game-info-slot > .sandbox-indicator,
-.mode-interface.is-sandbox-applied .game-info-slot > .sandbox-indicator {
-    display: flex;
-    align-items: center;
 }
