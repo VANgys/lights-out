@@ -323,6 +323,10 @@ export class HUD {
 
             if (backdrop)
                 backdrop.hidden = !isOpen;
+
+            // Фокус не должен оставаться внутри скрытой inert-шторки.
+            if (!isOpen && drawer.contains(document.activeElement))
+                toggle.focus();
         };
 
         this._setDrawerOpen = setOpen;
