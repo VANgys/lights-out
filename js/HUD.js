@@ -379,10 +379,21 @@ export class HUD {
                 if (!['classic', 'diagonal', 'sandbox'].includes(selectedMode))
                     return;
 
+                const isSameMode = selectedMode === this.selectedGameMode;
+                const isSandboxApplied =
+                    root.classList.contains('is-sandbox-applied');
+
+                // Повторный выбор активного режима не перезапускает партию.
+                // Исключение: возврат в песочницу после применения фигуры —
+                // пользователь хочет нарисовать новую комбинацию.
+                if (isSameMode && !(selectedMode === 'sandbox' && isSandboxApplied)) {
+                    setOpen(selectedMode === 'sandbox');
+                    return;
+                }
+
                 setModeState(selectedMode);
 
-                if (selectedMode === 'sandbox') 
-                {
+                if (selectedMode === 'sandbox') {
                     setOpen(true);
                     return;
                 }
@@ -395,7 +406,13 @@ export class HUD {
         // Применение пользовательской фигуры
         // --------------------------------------------------
         this.#listen(applyButton, 'click', () => {
+            if (this.selectedGameMode !== 'sandbox')
+                return;
+
             if (!root.classList.contains('is-sandbox-editing'))
+                return;
+
+            if (applyButton.disabled)
                 return;
 
             this.setSandboxState('applied');
