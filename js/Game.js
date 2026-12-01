@@ -16,6 +16,14 @@ export class Game {
     // Флаг того, что рекорд побит в текущей сессии
     this.isHighScoreBeaten = false;
 
+    // Флаг того, что рекорд побит в текущей сессии
+    this.isHighScoreBeaten = false;
+
+    // Пользовательская фигура для песочницы: список смещений
+    // [dr, dc] относительно клетки клика. Пока фигура не задана,
+    // используется классический крест (см. toggle()).
+    this.customFigure = null;
+
     // Инициализация очков и накопителя ходов для текущего уровня
     this.totalScore = 0;
     this.levelMovesAccumulator = 0;
@@ -85,7 +93,9 @@ export class Game {
     // Метод инверсии клетки и её соседей
     toggle(r, c) 
     {
-        const dirs = [
+        // Если задана пользовательская фигура — используем её смещения,
+        // иначе классический крест. Формат одинаковый: [ [dr, dc], ... ].
+        const dirs = this.customFigure ?? [
             [0, 0],   // сама клетка
             [-1, 0],  // вверх
             [1, 0],   // вниз
@@ -291,5 +301,40 @@ export class Game {
     getHighScore() 
     {
         return this.highScores[this.boardSize] || 0;
+    }
+
+    /**
+     * Принимает пользовательскую фигуру как список смещений
+     * [dr, dc] относительно клетки клика. Формат совпадает
+     * с getFigureOffsets() из BoardInput и с массивом в toggle().
+     */
+    setCustomFigure(offsets) 
+    {
+        if (!Array.isArray(offsets))
+            throw new Error('Game: figure must be an array of offsets');
+
+        for (const offset of offsets) 
+        {
+            if (!Array.isArray(offset) || offset.length !== 2)
+                throw new Error('Game: each offset must be a pair [dr, dc]');
+
+            if (!Number.isInteger(offset[0]) || !Number.isInteger(offset[1]))
+                throw new Error('Game: offset values must be integers');
+        }
+
+        this.customFigure = offsets;
+    }
+
+    // Возврат к классическому кресту (выход из песочницы).
+    clearCustomFigure() 
+    {
+        this.customFigure = null;
+    }
+
+    // Признак пользовательской фигуры (нужен для ветвления логики
+    // в следующих коммитах: генерация песочницы, отключение очков).
+    hasCustomFigure() 
+    {
+        return Array.isArray(this.customFigure) && this.customFigure.length > 0;
     }
 }
