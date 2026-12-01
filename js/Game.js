@@ -16,8 +16,13 @@ export class Game {
     // Флаг того, что рекорд побит в текущей сессии
     this.isHighScoreBeaten = false;
 
-    // Флаг того, что рекорд побит в текущей сессии
-    this.isHighScoreBeaten = false;
+    // Режим песочницы: активна ли свободная игра
+    // с пользовательской фигурой.
+    this.isSandbox = false;
+
+    // Снимок классической партии для восстановления
+    // при выходе из песочницы.
+    this._classicSnapshot = null;
 
     // Пользовательская фигура для песочницы: список смещений
     // [dr, dc] относительно клетки клика. Пока фигура не задана,
@@ -62,6 +67,20 @@ export class Game {
         
         // Увеличение счётчика ходов (видимого и внутреннего накопителя)
         this.moves++;
+
+        // Песочница: без уровней, очков и рекордов.
+        // При победе генерируется новое случайное поле
+        // с той же пользовательской фигурой.
+        if (this.isSandbox) 
+        {
+            if (this.checkWin())
+                this.generateSandboxBoard();
+
+            this.notify();
+            return;
+        }
+
+        // Классическая логика.
         this.levelMovesAccumulator++;
 
         // Проверка победы
@@ -286,6 +305,15 @@ export class Game {
     // Метод перезапуска игры
     restart() 
     {
+        // В песочнице перезапуск даёт новое случайное поле
+        // с той же пользовательской фигурой.
+        if (this.isSandbox) 
+        {
+            this.generateSandboxBoard();
+            this.notify();
+            return;
+        }
+
         this.level = 1;
         this.isGameOver = false;
         this.totalScore = 0;                 // Сброс общего счёта
@@ -302,6 +330,9 @@ export class Game {
     {
         // Если игра завершена (победа на 15 уровне), рестарт уровня запрещен
         if (this.isGameOver) return;
+
+        // В песочнице нет уровней — перезапуск уровня невозможен.
+        if (this.isSandbox) return;
         
         this.generateLevel(this.level); // Генерируем новый уровень той же сложности
         this.notify(); // Оповещаем HUD и Renderer об изменениях
@@ -333,6 +364,73 @@ export class Game {
         this.levelMovesAccumulator = 0;
 
         this.restart();
+    }
+
+    // ---------------------------------------------------------------
+    // Песочница: вход, выход и восстановление классической игры
+    // ---------------------------------------------------------------
+
+    // Вход в песочницу: принимает пользовательскую фигуру,
+    // сохраняет снимок классической партии и переключает поле 3×3.
+    startSandbox(figureOffsets) 
+    {
+        if (!Array.isArray(figureOffsets) || figureOffsets.length === 0)
+            throw new Error('Game: sandbox figure must not be empty');
+
+        // Снимок классики делаем только при первом входе,
+        // чтобы повторный вход со сменой фигуры не затёр его.
+        if (!this.isSandbox) 
+        {
+            this._classicSnapshot = {
+                boardSize: this.boardSize,
+                maxLevel: this.maxLevel,
+                generator: this.generator,
+                grid: this.grid.map(row => row.slice()),
+                moves: this.moves,
+                level: this.level,
+                isGameOver: this.isGameOver,
+                totalScore: this.totalScore,
+                levelMovesAccumulator: this.levelMovesAccumulator,
+                isHighScoreBeaten: this.isHighScoreBeaten
+            };
+        }
+
+        // Переключаем игру в режим песочницы.
+        this.setCustomFigure(figureOffsets);
+        this.isSandbox = true;
+        this.boardSize = 3;
+        this.isGameOver = false;
+
+        this.generateSandboxBoard();
+        this.notify();
+    }
+
+    // Выход из песочницы: возвращает классическую партию
+    // в том состоянии, в котором она была до входа.
+    stopSandbox() 
+    {
+        if (!this.isSandbox) return;
+
+        this.isSandbox = false;
+        this.clearCustomFigure();
+
+        const s = this._classicSnapshot;
+        if (s) 
+        {
+            this.boardSize = s.boardSize;
+            this.maxLevel = s.maxLevel;
+            this.generator = s.generator;
+            this.grid = s.grid;
+            this.moves = s.moves;
+            this.level = s.level;
+            this.isGameOver = s.isGameOver;
+            this.totalScore = s.totalScore;
+            this.levelMovesAccumulator = s.levelMovesAccumulator;
+            this.isHighScoreBeaten = s.isHighScoreBeaten;
+            this._classicSnapshot = null;
+        }
+
+        this.notify();
     }
 
     #updateHighScore() 
