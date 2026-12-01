@@ -165,16 +165,20 @@ game.subscribe((g) => {
 // 4. Обработка кнопок размера
 hud.onBoardSizeChange((size) => {
 
-    const preset = BOARD_PRESETS[size];
+        // В песочнице подсветка 3×3 — временное состояние Canvas,
+        // кнопки размера не должны менять настоящую игру.
+        if (sandboxCanvasState !== 'game') return;
 
-    if (!preset) return;
+        const preset = BOARD_PRESETS[size];
 
-    // Повторный клик на уже выбранный размер
-    // не должен перезапускать игру
-    if (size === game.boardSize) return;
+        if (!preset) return;
 
-    game.setPreset(preset);
-});
+        // Повторный клик на уже выбранный размер
+        // не должен перезапускать игру
+        if (size === game.boardSize) return;
+
+        game.setPreset(preset);
+    });
 
 // 5. Инициализация первого уровня (вызовет notify и отрисовывает поле)
 try {
