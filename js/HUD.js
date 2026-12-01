@@ -209,6 +209,38 @@ export class HUD {
             }
         };
 
+        // Получаем игровую карточку для изменения её оформления.
+        const gameCard = root.querySelector('.game');
+
+        // Получаем все три кнопки выбора режима.
+        const modeButtons = drawer.querySelectorAll('[data-game-mode]');
+
+        // Обрабатываем нажатие на каждую карточку режима.
+        modeButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const selectedMode = button.dataset.gameMode;
+
+                // Снимаем выделение со всех карточек
+                // и выделяем выбранную.
+                modeButtons.forEach(item => {
+                    const isActive = item === button;
+
+                    item.classList.toggle('is-active', isActive);
+                    item.setAttribute('aria-pressed', String(isActive));
+                });
+
+                // Для песочницы скрываем метрики
+                // и показываем информационную плашку.
+                gameCard.classList.toggle(
+                    'is-sandbox',
+                    selectedMode === 'sandbox'
+                );
+
+                // Закрываем шторку после выбора режима.
+                setOpen(false);
+            });
+        });
+
         // Открытие и закрытие по кнопке-вкладке.
         toggle.addEventListener('click', () => {
             const isOpen = drawer.classList.contains('is-open');
