@@ -38,7 +38,7 @@
    Её ширина увеличена до 350 px, а верхняя и нижняя границы
    привязаны к контейнеру, поэтому панель повторяет высоту игры.
    В закрытом состоянии она скрыта за левой границей контейнера.
-   Класс .is-open добавляется скриптом ui-modes.js. */
+   Класс .is-open переключается через HUD.js */
 .mode-drawer {
   position: absolute;
   z-index: 40;
@@ -457,25 +457,6 @@
   display: none;
 }
 
-/* В песочнице вместо классических показателей скрывается блок метрик. */
-.game.is-sandbox .metrics {
-  display: none;
-}
-
-/* Плашка песочницы повторяет фон и рамку панели .metrics. */
-.game.is-sandbox .sandbox-indicator {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  margin: 0 0 16px;
-  padding: 9px 13px;
-  border: 1px solid rgba(255, 255, 255, .05);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, .035);
-  color: var(--text);
-}
-
 .sandbox-indicator__mark {
   display: grid;
   place-items: center;
@@ -646,4 +627,315 @@
   .mode-drawer__close {
     transition: none;
   }
+}
+
+
+/* ============================================================
+   РЕДАКТИРОВАНИЕ ПОЛЬЗОВАТЕЛЬСКОЙ ФИГУРЫ В ПЕСОЧНИЦЕ
+
+   Для создания фигуры используется основной Canvas#board.
+   Отдельная HTML-сетка не создаётся.
+
+   В режиме редактирования:
+   - Canvas отображает пустое поле 3×3;
+   - нажатия на клетки подсвечивают выбранные элементы;
+   - кнопка «Применить фигуру» отображается в левой панели.
+
+   После применения фигуры на том же Canvas отображается
+   игровое поле с первым уровнем.
+   ============================================================ */
+
+
+/* ============================================================
+   КНОПКА «ПРИМЕНИТЬ ФИГУРУ»
+   ============================================================ */
+
+/* По умолчанию кнопка скрыта.
+   Она появляется только после выбора песочницы
+   и перехода к настройке пользовательской фигуры. */
+.mode-sandbox-apply {
+  display: none;
+  width: 100%;
+  min-height: 44px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--purple);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 7px 17px rgba(55, 42, 165, .20);
+  transition:
+    background .14s ease,
+    transform .12s ease,
+    box-shadow .14s ease;
+}
+
+/* Показываем кнопку во время настройки фигуры. */
+.mode-interface.is-sandbox-editing .mode-sandbox-apply {
+  display: block;
+}
+
+/* Состояние кнопки при наведении. */
+.mode-sandbox-apply:hover {
+  background: var(--purple-hover);
+  box-shadow: 0 9px 20px rgba(55, 42, 165, .28);
+}
+
+/* Эффект нажатия. */
+.mode-sandbox-apply:active {
+  transform: translateY(1px) scale(.99);
+}
+
+/* Обводка при навигации с клавиатуры. */
+.mode-sandbox-apply:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .8);
+  outline-offset: 3px;
+}
+
+
+/* ============================================================
+   ОСНОВНОЙ CANVAS В РЕЖИМЕ СОЗДАНИЯ ФИГУРЫ
+   ============================================================ */
+
+/* При настройке пользовательской фигуры курсор показывает,
+   что клетки основного игрового поля доступны для выбора.
+
+   Само отображение пустой сетки 3×3, подсветка выбранных клеток
+   и обработка координат выполняются через JavaScript и Canvas.
+   Размер и положение Canvas не меняются.
+*/
+.mode-interface.is-sandbox-editing .board-canvas {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+
+/* ============================================================
+   ОБЛАСТЬ МЕТРИК И ИНДИКАТОРА ПЕСОЧНИЦЫ
+
+   Обе версии содержимого располагаются в одной области.
+   Её размеры не зависят от выбранного режима.
+   ============================================================ */
+
+/* Контейнер сохраняет исходное расположение блока метрик
+   и его нижний отступ перед игровым полем. */
+.game-info-slot {
+    position: relative;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+/* Метрики сохраняют размеры даже в песочнице.
+   visibility: hidden скрывает содержимое, но не удаляет
+   элемент из расчёта размеров страницы. */
+.game-info-slot > .metrics {
+    margin-bottom: 0;
+}
+
+/* Информационная плашка занимает ту же область,
+   не увеличивая высоту игровой карточки. */
+.game-info-slot > .sandbox-indicator {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* В редакторе и после применения фигуры
+   скрываем только видимость метрик, сохраняя их место. */
+.mode-interface.is-sandbox-editing .game-info-slot > .metrics,
+.mode-interface.is-sandbox-applied .game-info-slot > .metrics {
+    visibility: hidden;
+}
+
+/* Показываем плашку поверх сохранённой области метрик. */
+.mode-interface.is-sandbox-editing .game-info-slot > .sandbox-indicator,
+.mode-interface.is-sandbox-applied .game-info-slot > .sandbox-indicator {
+    display: flex;
+    align-items: center;
+}
+
+/* Состояние текста во время настройки фигуры. */
+.sandbox-phase--editing {
+    display: block;
+}
+
+.sandbox-phase--playing {
+    display: none;
+}
+
+/* После применения фигуры меняем текст плашки. */
+.mode-interface.is-sandbox-applied .sandbox-phase--editing {
+    display: none;
+}
+
+.mode-interface.is-sandbox-applied .sandbox-phase--playing {
+    display: block;
+}
+
+/* Вместо метрик отображается информационная плашка песочницы. */
+.mode-interface.is-sandbox-editing .game .sandbox-indicator,
+.mode-interface.is-sandbox-applied .game .sandbox-indicator {
+  display: flex;
+}
+
+/* ============================================================
+   ПЕРЕКЛЮЧЕНИЕ ТЕКСТА ИНФОРМАЦИОННОЙ ПЛАШКИ
+   ============================================================ */
+
+/* Общие параметры двух состояний информационной плашки. */
+.sandbox-phase {
+  display: block;
+}
+
+/* После применения фигуры текст об активной песочнице
+   по умолчанию скрыт. */
+.sandbox-phase--playing {
+  display: none;
+}
+
+/* Во время создания фигуры отображается инструкция. */
+.mode-interface.is-sandbox-editing .sandbox-phase--editing {
+  display: block;
+}
+
+/* После применения пользовательской фигуры инструкция скрывается. */
+.mode-interface.is-sandbox-applied .sandbox-phase--editing {
+  display: none;
+}
+
+/* После применения отображается описание песочницы. */
+.mode-interface.is-sandbox-applied .sandbox-phase--playing {
+  display: block;
+}
+
+
+/* ============================================================
+   ВЫБОР РАЗМЕРА ПОЛЯ В ПЕСОЧНИЦЕ
+   ============================================================ */
+
+/* В песочнице используется поле 3×3.
+   Соответствующая кнопка размера получает активное оформление. */
+.mode-interface.is-sandbox-editing .size-btn[data-size="3"],
+.mode-interface.is-sandbox-applied .size-btn[data-size="3"] {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(55, 42, 165, .3);
+}
+
+/* В песочнице размер 3×3 выбран визуально.
+   Остальные размеры остаются неактивными независимо
+   от наличия класса .active, установленного игровой логикой. */
+.mode-interface.is-sandbox-editing .size-btn:not([data-size="3"]),
+.mode-interface.is-sandbox-applied .size-btn:not([data-size="3"]) {
+    background: transparent;
+    border-color: rgba(105, 86, 233, .4);
+    color: var(--muted);
+    box-shadow: none;
+    opacity: .42;
+    pointer-events: none;
+}
+
+
+/* ============================================================
+   КНОПКИ УПРАВЛЕНИЯ В ПЕСОЧНИЦЕ
+   ============================================================ */
+
+/* Во время настройки фигуры кнопки перезапуска невидимы,
+   но сохраняют своё место в разметке.
+   Благодаря этому высота игровой карточки не меняется. */
+.mode-interface.is-sandbox-editing .game > .restart {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* После применения фигуры скрываем перезапуск уровня,
+   но сохраняем занимаемое им пространство. */
+.mode-interface.is-sandbox-applied #restart-level-button {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+
+/* ============================================================
+   АДАПТАЦИЯ ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ
+   ============================================================ */
+
+@media (max-width: 600px) {
+
+  /* На мобильных устройствах сохраняется исходная ширина Canvas.
+     Меняется только оформление кнопки применения фигуры. */
+  .mode-sandbox-apply {
+    min-height: 46px;
+  }
+}
+
+
+/* ============================================================
+   УЧЁТ НАСТРОЙКИ ОТКЛЮЧЕНИЯ АНИМАЦИИ
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-sandbox-apply {
+    transition: none;
+  }
+}
+
+
+/* ============================================================
+   ФИКСИРОВАННАЯ ОБЛАСТЬ МЕТРИК
+   Размер блока не зависит от игрового режима.
+   ============================================================ */
+
+.game-info-slot {
+    position: relative;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+/* Метрики всегда остаются в потоке документа
+   и определяют высоту общего контейнера. */
+.game-info-slot > .metrics {
+    display: flex !important;
+    width: 100%;
+    margin: 0;
+}
+
+/* В песочнице метрики становятся невидимыми,
+   но продолжают занимать прежнее пространство. */
+.mode-interface.is-sandbox-editing .game-info-slot > .metrics,
+.mode-interface.is-sandbox-applied .game-info-slot > .metrics {
+    visibility: hidden !important;
+}
+
+/* Информационная плашка располагается поверх метрик
+   и не влияет на размеры игрового окна. */
+.game-info-slot > .sandbox-indicator {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.mode-interface.is-sandbox-editing .game-info-slot > .sandbox-indicator,
+.mode-interface.is-sandbox-applied .game-info-slot > .sandbox-indicator {
+    display: flex;
+    align-items: center;
 }
