@@ -35,6 +35,14 @@ const hud = new HUD(
     scoreEl,
     highscoreEl
 );
+// Инициализация выдвижной панели игровых режимов.
+hud.initModeDrawer({
+    root: document.getElementById('mode-interface'),
+    drawer: document.getElementById('mode-drawer'),
+    toggle: document.getElementById('mode-drawer-toggle'),
+    close: document.getElementById('mode-drawer-close'),
+    backdrop: document.getElementById('mode-backdrop')
+});
 const input = new BoardInput(
     canvas,
     game,
