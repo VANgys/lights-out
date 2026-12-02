@@ -567,7 +567,7 @@
     width: min(340px, 82vw);
     height: auto;
     max-height: calc(100vh - 24px);
-    transform: translateX(calc(-100% + 18px)) translateY(-50%);
+    transform: translateX(calc(-100%)) translateY(-50%);
     visibility: visible;
     pointer-events: none;
     overflow: visible;
