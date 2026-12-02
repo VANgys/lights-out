@@ -3,7 +3,7 @@ import { Game } from './Game.js';
 import { BoardRenderer } from './BoardRenderer.js';
 import { BoardInput } from './BoardInput.js';
 import { HUD } from './HUD.js';
-import { BOARD_PRESETS } from './config.js';
+import { CLASSIC_PRESETS } from './config.js';
 
 // 1. Находим DOM-элементы 
 const canvas = document.getElementById('board');
@@ -19,7 +19,7 @@ const highscoreEl = document.getElementById('highscore-value');
 const modeInterface = document.getElementById('mode-interface');
 
 // 2. Создаем экземпляры классов
-const initialPreset = BOARD_PRESETS[5];
+const initialPreset = CLASSIC_PRESETS[5];
 const game = new Game(initialPreset);
 const renderer = new BoardRenderer(
     canvas,
@@ -206,7 +206,7 @@ hud.onBoardSizeChange((size) => {
     }
 
     // Обычный режим — как раньше.
-    const preset = BOARD_PRESETS[size];
+    const preset = CLASSIC_PRESETS[size];
     if (!preset) return;
     if (size === game.boardSize) return;
     game.setPreset(preset);

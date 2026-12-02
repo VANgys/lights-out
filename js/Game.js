@@ -369,6 +369,7 @@ export class Game {
         this.boardSize = preset.size;
         this.maxLevel = preset.maxLevel;
         this.generator = preset.generator;
+        this.rule = preset.rule ?? 'classic';
 
         // Сброс состояния партии при смене размера поля
         this.totalScore = 0;
