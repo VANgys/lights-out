@@ -370,15 +370,19 @@ export class Game {
     // Песочница: вход, выход и восстановление классической игры
     // ---------------------------------------------------------------
 
-    // Вход в песочницу: принимает пользовательскую фигуру,
-    // сохраняет снимок классической партии и переключает поле 3×3.
-    startSandbox(figureOffsets) 
+    // Вход в песочницу: принимает пользовательскую фигуру и размер
+    // игрового поля. Фигура рисуется на редакторе 3×3, но играть
+    // ею можно на 3×3, 5×5 или 7×7.
+    startSandbox(figureOffsets, boardSize = 3) 
     {
         if (!Array.isArray(figureOffsets) || figureOffsets.length === 0)
             throw new Error('Game: sandbox figure must not be empty');
 
-        // Снимок классики делаем только при первом входе,
-        // чтобы повторный вход со сменой фигуры не затёр его.
+        // Допустимые размеры игрового поля песочницы.
+        if (![3, 5, 7].includes(boardSize))
+            boardSize = 3;
+
+        // Снимок классики делаем только при первом входе.
         if (!this.isSandbox) 
         {
             this._classicSnapshot = {
@@ -398,7 +402,7 @@ export class Game {
         // Переключаем игру в режим песочницы.
         this.setCustomFigure(figureOffsets);
         this.isSandbox = true;
-        this.boardSize = 3;
+        this.boardSize = boardSize;
         this.isGameOver = false;
 
         this.generateSandboxBoard();
@@ -430,6 +434,21 @@ export class Game {
             this._classicSnapshot = null;
         }
 
+        this.notify();
+    }
+
+    // Меняет размер игрового поля уже запущенной песочницы
+    // и генерирует новое поле с той же пользовательской фигурой.
+    setSandboxBoardSize(size) 
+    {
+        if (!this.isSandbox) return;
+        if (![3, 5, 7].includes(size)) return;
+        if (size === this.boardSize) return;
+
+        this.boardSize = size;
+        this.moves = 0;
+
+        this.generateSandboxBoard();
         this.notify();
     }
 
