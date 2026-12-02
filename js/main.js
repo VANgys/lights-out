@@ -3,7 +3,7 @@ import { Game } from './Game.js';
 import { BoardRenderer } from './BoardRenderer.js';
 import { BoardInput } from './BoardInput.js';
 import { HUD } from './HUD.js';
-import { BOARD_PRESETS } from './config.js';
+import { CLASSIC_PRESETS, DIAGONAL_PRESETS } from './config.js';
 
 // 1. Находим DOM-элементы 
 const canvas = document.getElementById('board');
@@ -19,7 +19,7 @@ const highscoreEl = document.getElementById('highscore-value');
 const modeInterface = document.getElementById('mode-interface');
 
 // 2. Создаем экземпляры классов
-const initialPreset = BOARD_PRESETS[5];
+const initialPreset = CLASSIC_PRESETS[5];
 const game = new Game(initialPreset);
 const renderer = new BoardRenderer(
     canvas,
@@ -97,6 +97,15 @@ hud.initModeDrawer({
 
         // Возвращаем обычное игровое поле и его размер.
         input.stopFigureEditing();
+
+        // Выбираем пресет по режиму, сохраняя размер поля.
+        // Если пользователь играл на 5×5 классике и выбрал диагональ,
+        // он остаётся на 5×5 диагонали.
+        const presets = mode === 'diagonal' ? DIAGONAL_PRESETS : CLASSIC_PRESETS;
+        const preset = presets[game.boardSize];
+
+        if (preset)
+            game.setPreset(preset);
 
         // Возвращаем подсветку настоящего размера игры.
         hud.setActiveBoardSize(game.boardSize);
@@ -205,10 +214,14 @@ hud.onBoardSizeChange((size) => {
         return;
     }
 
-    // Обычный режим — как раньше.
-    const preset = BOARD_PRESETS[size];
+    // Обычный режим — выбираем пресет по активному режиму.
+    const mode = hud.getSelectedGameMode();
+    const presets = mode === 'diagonal' ? DIAGONAL_PRESETS : CLASSIC_PRESETS;
+    const preset = presets[size];
+
     if (!preset) return;
     if (size === game.boardSize) return;
+
     game.setPreset(preset);
 });
 

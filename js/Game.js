@@ -1,3 +1,5 @@
+import { CLASSIC_TEMPLATES, DIAGONAL_TEMPLATES } from './config.js';
+
 export class Game {
     constructor(preset) 
     {
@@ -7,6 +9,8 @@ export class Game {
     this.boardSize = preset.size;
     this.maxLevel = preset.maxLevel;
     this.generator = preset.generator;
+    this.rule = preset.rule ?? 'classic';
+    this.grid = [];
 
     this.grid = [];
     this.moves = 0;
@@ -112,15 +116,10 @@ export class Game {
     // Метод инверсии клетки и её соседей
     toggle(r, c) 
     {
-        // Если задана пользовательская фигура — используем её смещения,
-        // иначе классический крест. Формат одинаковый: [ [dr, dc], ... ].
-        const dirs = this.customFigure ?? [
-            [0, 0],   // сама клетка
-            [-1, 0],  // вверх
-            [1, 0],   // вниз
-            [0, -1],  // влево
-            [0, 1]    // вправо
-        ];
+        // Приоритет: пользовательская фигура (песочница) > правило режима.
+        // Если customFigure задан, используется она.
+        // Иначе выбирается фигура по this.rule: classic или diagonal.
+        const dirs = this.customFigure ?? this.#getDirectionsByRule();
 
         for (let [dr, dc] of dirs) 
         {
@@ -132,6 +131,28 @@ export class Game {
                 // XOR-инверсия: 0 становится 1, 1 становится 0
                 this.grid[nr][nc] = this.grid[nr][nc] === 0 ? 1 : 0;
         }
+    }
+
+    // Возвращает массив смещений [dr, dc] для текущего правила режима.
+    #getDirectionsByRule()
+    {
+        if (this.rule === 'diagonal') {
+            return [
+                [0, 0],    // сама клетка
+                [-1, -1],  // верхний левый
+                [-1, 1],   // верхний правый
+                [1, -1],   // нижний левый
+                [1, 1]     // нижний правый
+            ];
+        }
+        // По умолчанию — классический крест
+        return [
+            [0, 0],   // сама клетка
+            [-1, 0],  // вверх
+            [1, 0],   // вниз
+            [0, -1],  // влево
+            [0, 1]    // вправо
+        ];
     }
 
     // Метод проверки победы
@@ -250,31 +271,26 @@ export class Game {
 
     #generateFromTemplate(n) 
     {
-        if (n > 15) 
-        throw new Error('Template contains only 15 moves');
+        const templates = this.#getTemplatesByRule();
+        const maxLevel = Math.max(...templates.map(t => t.length));
 
-        const templates = [
-            [[0,1],[0,2],[0,4],[1,1],[1,2],
-            [1,3],[2,2],[2,3],[2,4],[3,0],
-            [3,1],[3,3],[3,4],[4,0],[4,1]],
+        if (n > maxLevel) 
+            throw new Error(`Template contains only ${maxLevel} moves`);
 
-            [[0,0],[0,1],[1,0],[1,1],[1,3],
-            [1,4],[2,2],[2,3],[2,4],[3,1],
-            [3,2],[3,3],[4,1],[4,2],[4,4]],
-
-            [[0,3],[0,4],[1,0],[1,1],[1,3],
-            [1,4],[2,0],[2,1],[2,2],[3,1],
-            [3,2],[3,3],[4,0],[4,2],[4,3]],
-
-            [[0,0],[0,2],[0,3],[1,1],[1,2],
-            [1,3],[2,0],[2,1],[2,2],[3,0],
-            [3,1],[3,3],[3,4],[4,3],[4,4]]
-        ];
-
-        const template =
-            templates[Math.floor(Math.random() * templates.length)];
+        // Берём только шаблоны, в которых хватает ходов
+        const eligible = templates.filter(t => t.length >= n);
+        const template = eligible[Math.floor(Math.random() * eligible.length)];
 
         return this.#shuffle([...template]).slice(0, n);
+    }
+
+    // Возвращает массив шаблонов для текущего правила режима.
+    #getTemplatesByRule()
+    {
+        if (this.rule === 'diagonal') {
+            return DIAGONAL_TEMPLATES;
+        }
+        return CLASSIC_TEMPLATES;
     }
 
     #generateRandom(n) 
@@ -358,6 +374,7 @@ export class Game {
         this.boardSize = preset.size;
         this.maxLevel = preset.maxLevel;
         this.generator = preset.generator;
+        this.rule = preset.rule ?? 'classic';
 
         // Сброс состояния партии при смене размера поля
         this.totalScore = 0;
