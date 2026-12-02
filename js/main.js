@@ -49,6 +49,10 @@ const input = new BoardInput(
 // editing — создание пользовательской фигуры;
 // applied — фигура применена, редактор завершён.
 let sandboxCanvasState = 'game';
+// Выбранный размер игрового поля песочницы.
+// Фигура всегда рисуется на редакторе 3×3, но играть
+// ею можно на 3×3, 5×5 или 7×7.
+let sandboxBoardSize = 3;
 
 // ==================================================
 // ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА ИГРОВЫХ РЕЖИМОВ
@@ -66,38 +70,58 @@ hud.initModeDrawer({
     onModeChange: (mode) => {
 
         if (mode === 'sandbox') {
+        // Сначала помечаем состояние как редактирование, чтобы
+        // последующий notify не перерисовал классическое поле.
+        sandboxCanvasState = 'editing';
 
-            // Включаем редактор пользовательской фигуры.
-            sandboxCanvasState = 'editing';
+        // Если песочница уже активна, останавливаем её,
+        // чтобы открыть чистый редактор.
+        if (game.isSandbox) {
+            game.stopSandbox();
+        }
 
-            // Визуально выбираем размер 3×3.
-            // Это не меняет размер основной игры.
-            hud.setActiveBoardSize(3);
+        // Подсвечиваем выбранный размер игрового поля песочницы.
+        hud.setActiveBoardSize(sandboxBoardSize);
 
-            // Переводим Canvas и обработчик нажатий в режим редактора.
-            input.startFigureEditing();
-
+        // Переводим Canvas и обработчик нажатий в режим редактора.
+        input.startFigureEditing();
         } else {
+        // Выход из песочницы: сначала восстанавливаем классическую
+        // партию из снимка, чтобы game.boardSize вернулся к исходному,
+        // а затем геометрию ввода и отрисовки.
+        if (game.isSandbox) {
+            game.stopSandbox();
+        }
 
-            // Возвращаем обычное игровое поле.
-            sandboxCanvasState = 'game';
+        sandboxCanvasState = 'game';
 
-            // Восстанавливаем исходный размер игры.
-            input.stopFigureEditing();
+        // Возвращаем обычное игровое поле и его размер.
+        input.stopFigureEditing();
 
-            // Возвращаем подсветку настоящего размера игры.
-            hud.setActiveBoardSize(game.boardSize);
+        // Возвращаем подсветку настоящего размера игры.
+        hud.setActiveBoardSize(game.boardSize);
         }
     },
 
     // Обработка нажатия «Применить фигуру».
     onSandboxApply: () => {
+        // Получаем выбранную комбинацию ДО завершения редактирования,
+        // иначе фигура будет очищена.
+        const offsets = input.getFigureOffsets();
+
+        // Пустая фигура не применяется.
+        if (input.isFigureEmpty()) return;
 
         sandboxCanvasState = 'applied';
 
-        // Завершаем редактирование Canvas.
-        // Выбранная комбинация должна остаться видимой.
-        input.finishFigureEditing();
+        // Запускаем игру песочницы: поле 3×3, генерация обратным
+        // ходом по выбранной фигуре, без уровней и очков.
+        game.startSandbox(offsets, sandboxBoardSize);
+
+        // Завершаем редактирование: сбрасываем флаги редактора,
+        // чтобы клики проходили в игру песочницы.
+        // Геометрия остаётся 3×3, так как game.boardSize уже равен 3.
+        input.stopFigureEditing();
     }
 });
 
@@ -108,7 +132,7 @@ game.subscribe((g) => {
     // В режиме редактирования и после применения фигуры
     // Canvas управляется отдельно, поэтому возвращать его
     // к размеру основной игры нельзя.
-    if (sandboxCanvasState === 'game') {
+    if (sandboxCanvasState !== 'editing') {
 
         // Обновляем геометрию только при смене размера.
         if (renderer.SIZE !== g.boardSize) {
@@ -164,21 +188,29 @@ game.subscribe((g) => {
 
 // 4. Обработка кнопок размера
 hud.onBoardSizeChange((size) => {
+    // В песочнице кнопки размера меняют игровое поле песочницы,
+    // а не классическую партию.
+    if (sandboxCanvasState === 'editing' || sandboxCanvasState === 'applied') {
+        if (![3, 5, 7].includes(size)) return;
+        if (size === sandboxBoardSize) return;
 
-        // В песочнице подсветка 3×3 — временное состояние Canvas,
-        // кнопки размера не должны менять настоящую игру.
-        if (sandboxCanvasState !== 'game') return;
+        sandboxBoardSize = size;
+        hud.setActiveBoardSize(size);
 
-        const preset = BOARD_PRESETS[size];
+        // Если игра песочницы уже запущена, перегенерируем поле
+        // на новом размере с той же фигурой.
+        if (sandboxCanvasState === 'applied' && game.isSandbox) {
+            game.setSandboxBoardSize(size);
+        }
+        return;
+    }
 
-        if (!preset) return;
-
-        // Повторный клик на уже выбранный размер
-        // не должен перезапускать игру
-        if (size === game.boardSize) return;
-
-        game.setPreset(preset);
-    });
+    // Обычный режим — как раньше.
+    const preset = BOARD_PRESETS[size];
+    if (!preset) return;
+    if (size === game.boardSize) return;
+    game.setPreset(preset);
+});
 
 // 5. Инициализация первого уровня (вызовет notify и отрисовывает поле)
 try {
