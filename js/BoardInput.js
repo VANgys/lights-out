@@ -26,11 +26,13 @@ export class BoardInput {
         this.isFigureEditing = true;
         this.isFigurePreview = false;
 
-        // Создаём пустое поле 3×3.
-        this.figureGrid = Array.from(
-            { length: 3 },
-            () => Array(3).fill(0)
-        );
+        // Центральная клетка обязательна — она соответствует
+        // клетке, по которой пользователь нажимает в игре.
+        this.figureGrid = [
+            [0, 0, 0],
+            [0, 1, 0],
+            [0, 0, 0]
+        ];
 
         // Меняем геометрию ввода и отрисовки,
         // не меняя размер настоящей игры.
@@ -124,6 +126,9 @@ export class BoardInput {
             const cell = this.getCell(event.clientX, event.clientY);
 
             if (!cell) return;
+
+            // Центральную клетку нельзя отключить.
+            if (cell.r === 1 && cell.c === 1) return;
 
             const currentValue = this.figureGrid[cell.r][cell.c];
 
