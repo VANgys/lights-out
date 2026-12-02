@@ -557,8 +557,7 @@
     width: min(460px, 100%, max(280px, calc(100vh - 281px)));
   }
 
-  /* На телефоне панель накладывается на левую часть игровой карточки.
-     В закрытом состоянии остаётся видимой узкая часть шторки. */
+  /* Закрытая мобильная шторка полностью скрыта. */
   .mode-drawer {
     top: 50%;
     right: auto;
@@ -567,20 +566,26 @@
     width: min(340px, 82vw);
     height: auto;
     max-height: calc(100vh - 24px);
-    transform: translateX(calc(-100%)) translateY(-50%);
-    visibility: visible;
+
+    transform: translateX(-100%) translateY(-50%);
+    visibility: hidden;
     pointer-events: none;
     overflow: visible;
+
     transition:
       transform .28s ease,
-      visibility 0s;
+      visibility 0s linear .28s;
   }
 
-  /* Открытая мобильная шторка располагается поверх левой части поля. */
+  /* При открытии панель становится видимой. */
   .mode-drawer.is-open {
     transform: translateX(0) translateY(-50%);
     visibility: visible;
     pointer-events: auto;
+
+    transition:
+      transform .28s ease,
+      visibility 0s;
   }
 
   /* Если содержимое панели не помещается по высоте,
