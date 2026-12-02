@@ -49,6 +49,10 @@ const input = new BoardInput(
 // editing — создание пользовательской фигуры;
 // applied — фигура применена, редактор завершён.
 let sandboxCanvasState = 'game';
+// Выбранный размер игрового поля песочницы.
+// Фигура всегда рисуется на редакторе 3×3, но играть
+// ею можно на 3×3, 5×5 или 7×7.
+let sandboxBoardSize = 3;
 
 // ==================================================
 // ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА ИГРОВЫХ РЕЖИМОВ
@@ -75,6 +79,12 @@ hud.initModeDrawer({
         if (game.isSandbox) {
             game.stopSandbox();
         }
+
+        // Подсвечиваем выбранный размер игрового поля песочницы.
+        hud.setActiveBoardSize(sandboxBoardSize);
+
+        // Переводим Canvas и обработчик нажатий в режим редактора.
+        input.startFigureEditing();
 
         // Визуально выбираем размер 3×3.
         // Это не меняет размер основной игры.
@@ -113,7 +123,7 @@ hud.initModeDrawer({
 
         // Запускаем игру песочницы: поле 3×3, генерация обратным
         // ходом по выбранной фигуре, без уровней и очков.
-        game.startSandbox(offsets);
+        game.startSandbox(offsets, sandboxBoardSize);
 
         // Завершаем редактирование: сбрасываем флаги редактора,
         // чтобы клики проходили в игру песочницы.
@@ -185,21 +195,29 @@ game.subscribe((g) => {
 
 // 4. Обработка кнопок размера
 hud.onBoardSizeChange((size) => {
+    // В песочнице кнопки размера меняют игровое поле песочницы,
+    // а не классическую партию.
+    if (sandboxCanvasState === 'editing' || sandboxCanvasState === 'applied') {
+        if (![3, 5, 7].includes(size)) return;
+        if (size === sandboxBoardSize) return;
 
-        // В песочнице подсветка 3×3 — временное состояние Canvas,
-        // кнопки размера не должны менять настоящую игру.
-        if (sandboxCanvasState !== 'game') return;
+        sandboxBoardSize = size;
+        hud.setActiveBoardSize(size);
 
-        const preset = BOARD_PRESETS[size];
+        // Если игра песочницы уже запущена, перегенерируем поле
+        // на новом размере с той же фигурой.
+        if (sandboxCanvasState === 'applied' && game.isSandbox) {
+            game.setSandboxBoardSize(size);
+        }
+        return;
+    }
 
-        if (!preset) return;
-
-        // Повторный клик на уже выбранный размер
-        // не должен перезапускать игру
-        if (size === game.boardSize) return;
-
-        game.setPreset(preset);
-    });
+    // Обычный режим — как раньше.
+    const preset = BOARD_PRESETS[size];
+    if (!preset) return;
+    if (size === game.boardSize) return;
+    game.setPreset(preset);
+});
 
 // 5. Инициализация первого уровня (вызовет notify и отрисовывает поле)
 try {
