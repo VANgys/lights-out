@@ -359,8 +359,13 @@
 /* Разделитель использует нейтральный цвет из исходной панели метрик. */
 .mode-section-divider {
   height: 1px;
-  margin: 17px 0 14px;
+  margin: 17px 0 12px;
   background: rgba(255, 255, 255, .08);
+}
+
+/* Выравнивание расстояния от разделителя до заголовка «Песочница». */
+.mode-section-divider + .mode-section-title {
+  margin-top: 10px;
 }
 
 /* Информационная плашка повторяет оформление .metrics:
@@ -371,7 +376,7 @@
   gap: 10px;
   /* Плашка следует сразу за карточкой «Своя фигура»,
      а не растягивает пустое пространство до нижнего края панели. */
-  margin-top: 16px;
+  margin-top: 9px;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, .05);
   border-radius: 14px;
@@ -562,7 +567,7 @@
     width: min(340px, 82vw);
     height: auto;
     max-height: calc(100vh - 24px);
-    transform: translateX(calc(-100% + 18px)) translateY(-50%);
+    transform: translateX(calc(-100%)) translateY(-50%);
     visibility: visible;
     pointer-events: none;
     overflow: visible;
@@ -593,7 +598,7 @@
   /* На телефоне плашка остаётся сразу под списком режимов,
      чтобы не создавать лишнее пустое пространство в шторке. */
   .mode-drawer__note {
-    margin-top: 16px;
+    margin-top: 9px;
   }
 
   /* Вкладка открытия шторки уменьшается для мобильного экрана. */
@@ -704,7 +709,7 @@
   display: none;
   width: 100%;
   min-height: 44px;
-  margin: 12px 0 0;
+  margin: 9px 0;
   padding: 10px 12px;
   border: 0;
   border-radius: 10px;
