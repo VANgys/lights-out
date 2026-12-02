@@ -388,21 +388,14 @@ export class HUD {
                     root.classList.contains('is-sandbox-applied');
 
                 // Повторный выбор активного режима не перезапускает партию.
-                // Исключение: возврат в песочницу после применения фигуры —
-                // пользователь хочет нарисовать новую комбинацию.
+                // Исключение: повторный выбор песочницы после применения
+                // фигуры возвращает пользователя в редактор.
                 if (isSameMode && !(selectedMode === 'sandbox' && isSandboxApplied)) {
-                    setOpen(selectedMode === 'sandbox');
                     return;
                 }
-
+                
+                // Переключаем режим, не закрывая панель
                 setModeState(selectedMode);
-
-                if (selectedMode === 'sandbox') {
-                    setOpen(true);
-                    return;
-                }
-
-                setOpen(false);
             });
         });
 
@@ -420,7 +413,6 @@ export class HUD {
                 return;
 
             this.setSandboxState('applied');
-            setOpen(false);
 
             if (typeof onSandboxApply === 'function')
                 onSandboxApply();
