@@ -868,33 +868,6 @@
 }
 
 
-/* ============================================================
-   ВЫБОР РАЗМЕРА ПОЛЯ В ПЕСОЧНИЦЕ
-   ============================================================ */
-
-/* В песочнице используется поле 3×3.
-   Соответствующая кнопка размера получает активное оформление. */
-.mode-interface.is-sandbox-editing .size-btn[data-size="3"],
-.mode-interface.is-sandbox-applied .size-btn[data-size="3"] {
-  background: var(--purple);
-  border-color: var(--purple);
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(55, 42, 165, .3);
-}
-
-/* В песочнице размер 3×3 выбран визуально.
-   Остальные размеры остаются неактивными независимо
-   от наличия класса .active, установленного игровой логикой. */
-.mode-interface.is-sandbox-editing .size-btn:not([data-size="3"]),
-.mode-interface.is-sandbox-applied .size-btn:not([data-size="3"]) {
-    background: transparent;
-    border-color: rgba(105, 86, 233, .4);
-    color: var(--muted);
-    box-shadow: none;
-    opacity: .42;
-    pointer-events: none;
-}
-
 
 /* ============================================================
    КНОПКИ УПРАВЛЕНИЯ В ПЕСОЧНИЦЕ
