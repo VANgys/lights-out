@@ -1,3 +1,5 @@
+import { CLASSIC_TEMPLATES, DIAGONAL_TEMPLATES } from './config.js';
+
 export class Game {
     constructor(preset) 
     {
@@ -270,12 +272,15 @@ export class Game {
     #generateFromTemplate(n) 
     {
         const templates = this.#getTemplatesByRule();
-        const maxLevel = templates[0].length;
-        
+        const maxLevel = Math.max(...templates.map(t => t.length));
+
         if (n > maxLevel) 
             throw new Error(`Template contains only ${maxLevel} moves`);
-        
-        const template = templates[Math.floor(Math.random() * templates.length)];
+
+        // Берём только шаблоны, в которых хватает ходов
+        const eligible = templates.filter(t => t.length >= n);
+        const template = eligible[Math.floor(Math.random() * eligible.length)];
+
         return this.#shuffle([...template]).slice(0, n);
     }
 
