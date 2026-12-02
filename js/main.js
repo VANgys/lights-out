@@ -66,38 +66,59 @@ hud.initModeDrawer({
     onModeChange: (mode) => {
 
         if (mode === 'sandbox') {
+        // Сначала помечаем состояние как редактирование, чтобы
+        // последующий notify не перерисовал классическое поле.
+        sandboxCanvasState = 'editing';
 
-            // Включаем редактор пользовательской фигуры.
-            sandboxCanvasState = 'editing';
+        // Если песочница уже активна, останавливаем её,
+        // чтобы открыть чистый редактор.
+        if (game.isSandbox) {
+            game.stopSandbox();
+        }
 
-            // Визуально выбираем размер 3×3.
-            // Это не меняет размер основной игры.
-            hud.setActiveBoardSize(3);
+        // Визуально выбираем размер 3×3.
+        // Это не меняет размер основной игры.
+        hud.setActiveBoardSize(3);
 
-            // Переводим Canvas и обработчик нажатий в режим редактора.
-            input.startFigureEditing();
-
+        // Переводим Canvas и обработчик нажатий в режим редактора.
+        input.startFigureEditing();
         } else {
+        // Выход из песочницы: сначала восстанавливаем классическую
+        // партию из снимка, чтобы game.boardSize вернулся к исходному,
+        // а затем геометрию ввода и отрисовки.
+        if (game.isSandbox) {
+            game.stopSandbox();
+        }
 
-            // Возвращаем обычное игровое поле.
-            sandboxCanvasState = 'game';
+        sandboxCanvasState = 'game';
 
-            // Восстанавливаем исходный размер игры.
-            input.stopFigureEditing();
+        // Возвращаем обычное игровое поле и его размер.
+        input.stopFigureEditing();
 
-            // Возвращаем подсветку настоящего размера игры.
-            hud.setActiveBoardSize(game.boardSize);
+        // Возвращаем подсветку настоящего размера игры.
+        hud.setActiveBoardSize(game.boardSize);
         }
     },
 
     // Обработка нажатия «Применить фигуру».
     onSandboxApply: () => {
+        // Получаем выбранную комбинацию ДО завершения редактирования,
+        // иначе фигура будет очищена.
+        const offsets = input.getFigureOffsets();
+
+        // Пустая фигура не применяется.
+        if (input.isFigureEmpty()) return;
 
         sandboxCanvasState = 'applied';
 
-        // Завершаем редактирование Canvas.
-        // Выбранная комбинация должна остаться видимой.
-        input.finishFigureEditing();
+        // Запускаем игру песочницы: поле 3×3, генерация обратным
+        // ходом по выбранной фигуре, без уровней и очков.
+        game.startSandbox(offsets);
+
+        // Завершаем редактирование: сбрасываем флаги редактора,
+        // чтобы клики проходили в игру песочницы.
+        // Геометрия остаётся 3×3, так как game.boardSize уже равен 3.
+        input.stopFigureEditing();
     }
 });
 
@@ -108,7 +129,7 @@ game.subscribe((g) => {
     // В режиме редактирования и после применения фигуры
     // Canvas управляется отдельно, поэтому возвращать его
     // к размеру основной игры нельзя.
-    if (sandboxCanvasState === 'game') {
+    if (sandboxCanvasState !== 'editing') {
 
         // Обновляем геометрию только при смене размера.
         if (renderer.SIZE !== g.boardSize) {
